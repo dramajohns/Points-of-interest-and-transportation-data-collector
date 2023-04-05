@@ -1,6 +1,5 @@
 
 import requests
-from SPARQLWrapper import SPARQLWrapper, JSON
 import urllib.parse
 
 API_KEY = "5f163e1d09ba6cd31c058f2cbc909519"
