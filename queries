@@ -1,0 +1,43 @@
+import requests
+# Define the query parameters
+API_KEY="5f163e1d09ba6cd31c058f2cbc909519"
+url = "https://proxy.opendatagermany.io/api/ts/v1/kg/things"
+headers = {
+    "accept": "application/json",
+    "x-api-key": API_KEY
+}
+payload = {
+    "@context": {
+    "ds": "https://vocab.sti2.at/ds/",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "schema": "https://schema.org/",
+    "sh": "http://www.w3.org/ns/shacl#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "odta": "https://odta.io/voc/", 
+    "sq": "http://www.onlim.com/shapequery/",
+    "@vocab": "http://www.onlim.com/shapequery/"
+    },
+    "sq:query":[
+        {
+            "@type":"schema:Event",       
+            "schema:location":{
+                "schema:address":{
+                    "schema:addressLocality":"Eisenach"
+                }
+            },
+            "schema:startDate":{
+                "sq:value":"2023-01-20",
+                "sq:op":">="                  
+            ,
+            "schema:endDate":{
+                "sq:order":"asc",          
+            }
+        }
+    }
+    ]
+}
+
+# Send the query request
+response = requests.get(url, data=payload, headers=headers)
+print(response.text)

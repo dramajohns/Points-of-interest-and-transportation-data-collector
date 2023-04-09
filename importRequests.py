@@ -1,3 +1,4 @@
+import ssl
 import requests
 from SPARQLWrapper import SPARQLWrapper, JSON
 
