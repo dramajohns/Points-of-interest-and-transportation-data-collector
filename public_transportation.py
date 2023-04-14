@@ -43,12 +43,3 @@ def sparql_to_url(endpoint, query):
 
 response = requests.get(sparql_to_url(endpoint,query), headers=headers)
 print(response.text)
-
-results = response.json()['results']['bindings']
-
-for result in results:
-    poi_id = result['PointOfInterest']['value']
-    poi_name = result['name']['value']
-    print(f"{poi_name} ({poi_id})")
-    #EXAMPLE: url = "https://proxy.opendatagermany.io/api/ts/v1/kg/sparql?query=SELECT%20%2A%20WHERE%7B%20%3Fs%20%3Fp%20%3Fo%20.%7D%20LIMIT%201"
-
