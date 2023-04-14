@@ -54,10 +54,3 @@ def sparql_to_url(endpoint, query):
 query=generate_sparql_query(1, 53.86937805, 10.68614943965544, 4)# the radius is in km
 response = requests.get(sparql_to_url(endpoint,query), headers=headers)
 print(response.text)
-
-def sparql_to_url(endpoint, query):
-    # Encode the query and endpoint as URL-safe strings
-    encoded_query = urllib.parse.quote(query)
-    # Build the full URL
-    url = f"{endpoint}{encoded_query}"
-    return url

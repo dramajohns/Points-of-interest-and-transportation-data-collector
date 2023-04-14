@@ -34,11 +34,15 @@ WHERE {
 }
 LIMIT 1
 '''
+def sparql_to_url(endpoint, query):
+    # Encode the query and endpoint as URL-safe strings
+    encoded_query = urllib.parse.quote(query)
+    # Build the full URL
+    url = f"{endpoint}{encoded_query}"
+    return url
 
 response = requests.get(sparql_to_url(endpoint,query), headers=headers)
 print(response.text)
-
-
 
 results = response.json()['results']['bindings']
 
@@ -48,9 +52,3 @@ for result in results:
     print(f"{poi_name} ({poi_id})")
     #EXAMPLE: url = "https://proxy.opendatagermany.io/api/ts/v1/kg/sparql?query=SELECT%20%2A%20WHERE%7B%20%3Fs%20%3Fp%20%3Fo%20.%7D%20LIMIT%201"
 
-def sparql_to_url(endpoint, query):
-    # Encode the query and endpoint as URL-safe strings
-    encoded_query = urllib.parse.quote(query)
-    # Build the full URL
-    url = f"{endpoint}{encoded_query}"
-    return url
