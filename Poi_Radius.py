@@ -1,10 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-Created on Sun Apr  9 18:17:12 2023
-
-@author: fedib
-"""
-
 import requests
 import urllib.parse
 
@@ -13,11 +7,12 @@ headers = {
     "Accept": "application/sparql-results+json",
     "x-api-key": API_KEY
 }
-
 endpoint="https://proxy.opendatagermany.io/api/ts/v1/kg/sparql?query="
 
-def generate_sparql_query(radius: float, lat: float, long: float) -> str:
+def generate_sparql_query(radius: float, lat: float, long: float, limit:int) -> str:
     from math import cos, radians
+    # calculate the minimum and maximum values for latitude and longitude that correspond to a radius
+    # around the geo point and use them in the FILTER clause
     lat_offset = radius / 111
     long_offset = radius / (111 * cos(radians(lat)))
     min_lat = lat - lat_offset
@@ -28,7 +23,6 @@ def generate_sparql_query(radius: float, lat: float, long: float) -> str:
     query = f"""
     PREFIX schema: <https://schema.org/>
     PREFIX odta: <https://odta.io/voc/>
-
     SELECT ?PointOfInterest ?name ?city ?latitude ?longitude
     WHERE {{
       ?poi a odta:PointOfInterest ;
@@ -46,7 +40,7 @@ def generate_sparql_query(radius: float, lat: float, long: float) -> str:
        ] .
       FILTER (?latitude > {min_lat} && ?latitude < {max_lat} && ?longitude > {min_long} && ?longitude < {max_long})
     }}
-    LIMIT 4
+    LIMIT {limit}
     """
     return query
 
@@ -57,7 +51,7 @@ def sparql_to_url(endpoint, query):
     url = f"{endpoint}{encoded_query}"
     return url
 
-query=generate_sparql_query(1, 53.86937805, 10.68614943965544)
+query=generate_sparql_query(1, 53.86937805, 10.68614943965544, 4)# the radius is in km
 response = requests.get(sparql_to_url(endpoint,query), headers=headers)
 print(response.text)
 

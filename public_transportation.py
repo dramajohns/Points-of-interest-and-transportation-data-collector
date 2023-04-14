@@ -1,17 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-Created on Tue Apr 11 09:44:29 2023
-
-@author: fedib
-"""
-
-# -*- coding: utf-8 -*-
-"""
-Created on Sun Apr  9 18:17:12 2023
-
-@author: fedib
-"""
-
 import requests
 import urllib.parse
 
