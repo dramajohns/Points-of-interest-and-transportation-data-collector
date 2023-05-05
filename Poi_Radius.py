@@ -1,4 +1,10 @@
 # -*- coding: utf-8 -*-
+"""
+Created on Sun Apr  9 18:17:12 2023
+
+@author: fedib
+"""
+import os, pandas, matplotlib
 import requests
 import urllib.parse
 
@@ -7,12 +13,12 @@ headers = {
     "Accept": "application/sparql-results+json",
     "x-api-key": API_KEY
 }
+
 endpoint="https://proxy.opendatagermany.io/api/ts/v1/kg/sparql?query="
 
-def generate_sparql_query(radius: float, lat: float, long: float, limit:int) -> str:
+def get_poi_in_radius(radius: float, lat: float, long: float,limit: int) -> str:
     from math import cos, radians
-    # calculate the minimum and maximum values for latitude and longitude that correspond to a radius
-    # around the geo point and use them in the FILTER clause
+    import haversine as hs
     lat_offset = radius / 111
     long_offset = radius / (111 * cos(radians(lat)))
     min_lat = lat - lat_offset
@@ -23,10 +29,12 @@ def generate_sparql_query(radius: float, lat: float, long: float, limit:int) -> 
     query = f"""
     PREFIX schema: <https://schema.org/>
     PREFIX odta: <https://odta.io/voc/>
-    SELECT ?PointOfInterest ?name ?city ?latitude ?longitude
+
+    SELECT ?PointOfInterest ?name ?description ?city ?latitude ?longitude
     WHERE {{
       ?poi a odta:PointOfInterest ;
        schema:name ?name ;
+       schema:description ?description;
        schema:geo [
        schema:latitude ?latitude ;
        schema:longitude ?longitude
@@ -39,7 +47,11 @@ def generate_sparql_query(radius: float, lat: float, long: float, limit:int) -> 
          schema:longitude ?longitude
        ] .
       FILTER (?latitude > {min_lat} && ?latitude < {max_lat} && ?longitude > {min_long} && ?longitude < {max_long})
+    """
+    haversine.hs()
+    query+= f"""
     }}
+    ORDER BY ((2 * (SQRT(POWER(SIN((?latitude - {lat})/2), 2) + COS(?latitude) * COS({lat}) * POWER(SIN((?longitude - {long})/2), 2))) * 6371))
     LIMIT {limit}
     """
     return query
@@ -51,6 +63,6 @@ def sparql_to_url(endpoint, query):
     url = f"{endpoint}{encoded_query}"
     return url
 
-query=generate_sparql_query(1, 53.86937805, 10.68614943965544, 4)# the radius is in km
+query=get_poi_in_radius(1, 53.86937805, 10.68614943965544,4)
 response = requests.get(sparql_to_url(endpoint,query), headers=headers)
 print(response.text)
