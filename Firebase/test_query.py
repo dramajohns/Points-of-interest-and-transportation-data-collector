@@ -28,8 +28,10 @@ geohash = 'ezp8r'
 # Calculate the neighboring geohashes
 neighboring_geohashes = gh.neighbors(geohash, 5)
 
+docs = db.collection(collection_name).where('point.geohash', ">=", geohash).where('point.geohash', "<", geohash + u"\uf8ff").stream()
+
 # Print the results
-docs = db.collection(collection_name).where('point.geohash[:5]','==', geohash).stream()
+
 for doc in docs:
     doc_data=doc.to_dict()
     print(doc_data)
