@@ -23,12 +23,16 @@ def get_documents_within_geohash(geohash,precision=5):
     return (result)   
 
 # query and return documents inside a geohash and its neighbors (9 geohashes total)
-def get_documents_within_neighboring_geohashes(geohash,precision=5)
+def get_documents_within_neighboring_geohashes(geohash,precision=5):
     # Calculate the neighboring geohashes
-    neighboring_geohashes = gh.neighbors(geohash, precision)   
+    neighboring_geohashes = gh.neighbors(geohash, precision)  
+    doc=[] 
+    # get central geohashe
+    doc.extend(get_documents_within_geohash(geohash,precision))
     for geohash in neighboring_geohashes.values():
-        doc=[]
+        # get neighboring geohashes
         doc.extend(get_documents_within_geohash(geohash,precision))
+
     return(doc)
 
 
