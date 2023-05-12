@@ -19,7 +19,7 @@ def get_documents_within_geohash(geohash):
     docs = db.collection(collection_name).where('point.geohash', ">=", geohash).where('point.geohash', "<", geohash + u"\uf8ff").stream()
     result={}
     for doc in docs:
-        result[doc.id]=(doc.to_dict())
+        result[doc.id]=doc.to_dict()
     return (result)   
 
 # query and return documents inside a geohash and its neighbors (9 geohashes total)
