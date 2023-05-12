@@ -36,3 +36,24 @@ for doc in docs:
     doc_data=doc.to_dict()
     print(doc_data)
 
+
+
+#TODO:
+# 1. Can we get all bus lines in a city, including stops
+# 2. Divide the bus line into single points to query and match the pois
+# 3. match and assign the pois to places on the route, then we use the ranking
+# 4. Get full evaluation for the busline - how is the sightseeing quality?
+# 5. break it down into the stops, so how valuable is the line between 2 stops
+# 6. Output - Put it on a Map?? Can we do it? how?
+
+# Outputs for Tuesday: 
+# 1. Bus line/ tram line ranking
+# 2. Break busline into parts between stops, assign value to the line between (based on ranking), show the sights and distance to the sights. Output format:
+    # Busline 100: Ranking
+    #   Stop 1: 
+    #   Sights: Place A, POI-Rank, Distance; Place B, Place B, POI-Rank, Distance
+    #   Stop 2:
+    #   Sights: Place A, POI-Rank, Distance; Place B, Place B, POI-Rank, Distance
+    #   Last stop
+    # Busline 2: Ranking
+    # ...
