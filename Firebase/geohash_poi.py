@@ -15,7 +15,7 @@ collection_name= "test2_poi"
 geohash = 'ezp8r'
 
 # query and return documents inside a geohash
-def get_documents_within_geohash(geohash,precision=5):
+def get_documents_within_geohash(geohash):
     docs = db.collection(collection_name).where('point.geohash', ">=", geohash).where('point.geohash', "<", geohash + u"\uf8ff").stream()
     result=[]
     for doc in docs:
@@ -23,17 +23,16 @@ def get_documents_within_geohash(geohash,precision=5):
     return (result)   
 
 # query and return documents inside a geohash and its neighbors (9 geohashes total)
-def get_documents_within_neighboring_geohashes(geohash,precision=5):
+def get_documents_within_neighboring_geohashes(geohash):
     # Calculate the neighboring geohashes
-    neighboring_geohashes = gh.neighbors(geohash, precision)  
+    neighboring_geohashes = gh.neighbors(geohash, 5)  
     doc={} 
     # get central geohashe
-    doc.update(get_documents_within_geohash(geohash,precision))
+    doc.update(get_documents_within_geohash(geohash))
     for geohash in neighboring_geohashes.values():
         # get neighboring geohashes
-        doc.update(get_documents_within_geohash(geohash,precision))
+        doc.update(get_documents_within_geohash(geohash))
 
     return(doc)
 
-
-get_documents_within_neighboring_geohashes(geohash,precision=5)
+print(get_documents_within_neighboring_geohashes(geohash))
