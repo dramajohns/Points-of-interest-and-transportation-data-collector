@@ -5,7 +5,7 @@ import firebase_admin
 import geohash_neighbours #only to be used for the neighbours
 import geohash as gg
 import pandas as pd
-import routes_geo
+from routes_geo import df_geopoints
 PATH = os.path.realpath(os.path.join(
     os.getcwd(), os.path.dirname(__file__)))
 CREDENTIAL = 'urbanmonkeys-9ac18-0fac0d4b77a8.json'
