@@ -10,8 +10,8 @@ import geopy
 import math
 url = 'https://transit.router.hereapi.com/v8/routes'
 params = {
-    'origin': '53.86716565890866,10.670484046400311',
-    'destination': '53.86776195174744,10.685026884348554',
+    'origin': '39.46610926778967,-0.38127311797081337',
+    'destination': '39.45804071065014,-0.3559325209970507',
     'apiKey': '98MD9pgfHOAGpuIWXdGS75dSl2R5OZwUEkJhgiE3ngk',
     'return': 'polyline'
 }
@@ -66,3 +66,4 @@ def interpolate_coordinates(df,distance_threshold=100, distance_step=50,station_
     new_df = new_df.sort_values(by=['index', 'latitude', 'longitude'])
     return new_df
 route_df = interpolate_coordinates(df_geopoints,70,50,locations)
+print(df_geopoints)
