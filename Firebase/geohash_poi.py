@@ -44,8 +44,6 @@ def get_documents_within_neighboring_geohashes(geohash):
 
 print(geohash)
 poi_data=get_documents_within_neighboring_geohashes(geohash)
-print(poi_data)
-
 poi_list = []
 for index, poi in poi_data.items():
     # extract the desired information
