@@ -3,7 +3,7 @@ from firebase_admin import credentials
 from firebase_admin import firestore
 import firebase_admin
 import geohash_neighbours #only to be used for the neighbours
-import geohash as gh
+import geohash as gg
 import pandas as pd
 
 PATH = os.path.realpath(os.path.join(
@@ -13,12 +13,14 @@ CREDENTIAL = 'urbanmonkeys-9ac18-0fac0d4b77a8.json'
 cred = credentials.Certificate(os.path.join(PATH, CREDENTIAL))
 firebase_admin.initialize_app(cred)
 db = firestore.client()
-collection_name= "test2_poi"
 
-lat=39.519283648118446
-long=-0.4117999961199593
-prec=7
-geohash= gh.encode(lat,long,prec)
+collection_name= "test_poi"
+
+# query and return documents inside a geohash
+#39.46689297204124, -0.37148000957116817
+#lat=39.46689297204124
+#long=-0.37148000957116817
+#geohash= gg.encode(lat,long,prec)
 
 # query and return documents inside a geohash
 def get_documents_within_geohash(geohash):
@@ -41,9 +43,16 @@ def get_documents_within_neighboring_geohashes(geohash):
         # get neighboring geohashes
         doc.update(get_documents_within_geohash(geohash))
     return(doc)
+prec=7
 
-print(geohash)
-poi_data=get_documents_within_neighboring_geohashes(geohash)
+poi_data={}
+for _,route_row in df_geopoints.iterrows():
+    route_lat= route_row['latitude']
+    route_long= route_row['longitude']
+    geohash= gg.encode(route_lat,route_long,prec)
+    print(geohash)
+    poi_data[geohash]=get_documents_within_neighboring_geohashes(geohash)
+
 poi_list = []
 for index, poi in poi_data.items():
     # extract the desired information
