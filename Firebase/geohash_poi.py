@@ -4,6 +4,7 @@ from firebase_admin import firestore
 import firebase_admin
 import geohash_neighbours #only to be used for the neighbours
 import geohash as gh
+import pandas as pd
 
 PATH = os.path.realpath(os.path.join(
     os.getcwd(), os.path.dirname(__file__)))
@@ -42,4 +43,23 @@ def get_documents_within_neighboring_geohashes(geohash):
     return(doc)
 
 print(geohash)
-print(get_documents_within_neighboring_geohashes(geohash))
+poi_data=get_documents_within_neighboring_geohashes(geohash)
+print(poi_data)
+
+poi_list = []
+for index, poi in poi_data.items():
+    # extract the desired information
+    geohashs = poi['point']['geohash']
+    title = poi['title']['es']
+    latitude, longitude = gg.decode(geohashs)
+    rank=poi['point']['rank']
+    poi_dict = {
+        'index': index,
+        'title': title,
+        'latitude': float(latitude),
+        'longitude': float(longitude),
+        'rank':int(rank)
+    } 
+    poi_list.append(poi_dict)
+poi_df = pd.DataFrame(poi_list)
+print(poi_df.head())
