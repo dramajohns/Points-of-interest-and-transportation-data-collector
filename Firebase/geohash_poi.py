@@ -5,7 +5,7 @@ import firebase_admin
 import geohash_neighbours #only to be used for the neighbours
 import geohash as gg
 import pandas as pd
-from routes_geo import df_geopoints
+from routes_geo import route_df
 PATH = os.path.realpath(os.path.join(
     os.getcwd(), os.path.dirname(__file__)))
 CREDENTIAL = 'urbanmonkeys-9ac18-0fac0d4b77a8.json'
@@ -46,7 +46,7 @@ def get_documents_within_neighboring_geohashes(geohash):
 prec=7
 
 poi_data={}
-for _,route_row in df_geopoints.iterrows():
+for _,route_row in route_df.iterrows():
     route_lat= route_row['latitude']
     route_long= route_row['longitude']
     geohash= gg.encode(route_lat,route_long,prec)

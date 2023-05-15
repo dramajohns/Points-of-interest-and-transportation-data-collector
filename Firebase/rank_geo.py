@@ -1,7 +1,7 @@
 
 from geopy import distance
 import pandas as pd
-from routes_geo import df_geopoints
+from routes_geo import route_df
 from geohash_poi import poi_df
 from line_ranking import value_of_points
 # Create an empty dataframe to store the results
