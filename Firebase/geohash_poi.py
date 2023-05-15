@@ -15,7 +15,7 @@ firebase_admin.initialize_app(cred)
 db = firestore.client()
 
 collection_name= "test_poi"
-
+prec=7
 # query and return documents inside a geohash
 #39.46689297204124, -0.37148000957116817
 #lat=39.46689297204124
@@ -43,7 +43,6 @@ def get_documents_within_neighboring_geohashes(geohash):
         # get neighboring geohashes
         doc.update(get_documents_within_geohash(geohash))
     return(doc)
-prec=7
 
 poi_data={}
 for _,route_row in route_df.iterrows():
