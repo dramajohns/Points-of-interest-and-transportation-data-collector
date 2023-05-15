@@ -66,4 +66,3 @@ def interpolate_coordinates(df,distance_threshold=100, distance_step=50,station_
     new_df = new_df.sort_values(by=['index', 'latitude', 'longitude'])
     return new_df
 route_df = interpolate_coordinates(df_geopoints,70,50,locations)
-print(df_geopoints)

@@ -30,27 +30,36 @@ def get_documents_within_geohash(geohash):
         result[doc.id]=doc.to_dict()
     return (result)   
 
-# query and return documents inside a geohash and its neighbors (9 geohashes total)
-def get_documents_within_neighboring_geohashes(geohash):
+## query and return documents inside a geohash and its neighbors (9 geohashes total)
+#def get_documents_within_neighboring_geohashes(geohash):
     # Calculate the neighboring geohashes
-    precision=len(geohash)
-    neighboring_geohashes = geohash_neighbours.neighbors(geohash, precision)
-    print(neighboring_geohashes)
-    doc={} 
-    # get central geohashe
-    doc.update(get_documents_within_geohash(geohash))
-    for geohash in neighboring_geohashes.values():
-        # get neighboring geohashes
-        doc.update(get_documents_within_geohash(geohash))
-    return(doc)
+    #precision=len(geohash)
+    #neighboring_geohashes = geohash_neighbours.neighbors(geohash, precision)
+    #print(neighboring_geohashes)
+    #doc={} 
+    ## get central geohashe
+    #doc.update(get_documents_within_geohash(geohash))
+    #for geohash in neighboring_geohashes.values():
+        ## get neighboring geohashes
+        #doc.update(get_documents_within_geohash(geohash))
+    #return(doc)
 
 poi_data={}
-for _,route_row in route_df.iterrows():
+no_dub={}
+for _,route_row in df_geopoints.iterrows():
     route_lat= route_row['latitude']
     route_long= route_row['longitude']
     geohash= gg.encode(route_lat,route_long,prec)
-    print(geohash)
-    poi_data[geohash]=get_documents_within_neighboring_geohashes(geohash)
+    precision=len(geohash)
+    
+    neighboring_geohashes = geohash_neighbours.neighbors(geohash, precision) 
+    no_dub[geohash]=None
+    for geohash in neighboring_geohashes.values():
+        no_dub[geohash]=None
+
+for geohash in no_dub.keys():
+    documents = get_documents_within_geohash(geohash)
+    poi_data.update(documents)
 
 poi_list = []
 for index, poi in poi_data.items():
