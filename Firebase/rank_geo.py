@@ -7,6 +7,7 @@ from line_ranking import value_of_points
 # Create an empty dataframe to store the results
 rank_df = pd.DataFrame(columns=['route_latitude', 'route_longitude', 'poi_latitude', 'poi_longitude', 'title', 'rank','distance'])
 
+POI=poi_df
 # Iterate over each row in route_df
 for _, route_row in route_df.iterrows():
     route_coords = (route_row['latitude'], route_row['longitude'])
@@ -14,8 +15,8 @@ for _, route_row in route_df.iterrows():
     nearest_poi_index = None
     nearest_poi_coords = None
     
-    # Iterate over each row in poi_df
-    for idx, poi_row in poi_df.iterrows():
+    # Iterate over each row in POI
+    for idx, poi_row in POI.iterrows():
         poi_coords = (poi_row['latitude'], poi_row['longitude'])
         dist = distance.geodesic(route_coords, poi_coords).meters
         
@@ -27,8 +28,8 @@ for _, route_row in route_df.iterrows():
     
     # Add the nearest POI details to rank_df
     if nearest_poi_index is not None:
-        poi_title = poi_df.loc[nearest_poi_index, 'title']
-        poi_rank = poi_df.loc[nearest_poi_index, 'rank']
+        poi_title = POI.loc[nearest_poi_index, 'title']
+        poi_rank = POI.loc[nearest_poi_index, 'rank']
         poi_value = value_of_points(route_coords, nearest_poi_coords, poi_rank)
         row = pd.DataFrame({
             'route_latitude': [route_row['latitude']],
@@ -42,8 +43,8 @@ for _, route_row in route_df.iterrows():
         })
         rank_df = pd.concat([rank_df, row], ignore_index=True)
         
-        # Remove the assigned POI from poi_df
-        poi_df = poi_df.drop(nearest_poi_index)
+        # Remove the assigned poi from POI
+        POI = POI.drop(nearest_poi_index)
 
 # Display the resulting rank_df
 print(rank_df)
