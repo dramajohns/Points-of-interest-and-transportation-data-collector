@@ -11,6 +11,7 @@ from firebase_admin import firestore
 import firebase_admin
 import os
 from line_ranking import value_of_points
+from navitia_client import Client
 
 def interpolate_coordinates(df,distance_threshold=100, distance_step=50,station_coords=None):
     new_rows = []
@@ -50,6 +51,7 @@ def get_route_points(url,params):
     # Extract coordinates from the location field
     ################
     data = json.loads(response.text)
+    print(data)
 
     locations = [(section['departure']['place']['location']['lat'], section['departure']['place']['location']['lng']) for section in data['routes'][0]['sections']]
     polylines = [section['polyline'] for section in data['routes'][0]['sections']]
@@ -107,7 +109,7 @@ def get_pois_on_route(route_df):
     poi_df = pd.DataFrame(poi_list)
     return poi_df
 
-def get_distances_and_ranks(poi_df):
+def get_distances_and_ranks(poi_df,route_df):
     POI=poi_df
     rank_df = pd.DataFrame(columns=['route_latitude', 'route_longitude', 'poi_latitude', 'poi_longitude', 'title', 'rank','distance'])
 
@@ -149,6 +151,18 @@ def get_distances_and_ranks(poi_df):
             POI = POI.drop(nearest_poi_index)
     return rank_df
 
+
+def get_data_from_naitia(url):
+    client = Client(user='8c2711c4-4173-496b-9101-6a9fecd2170e')
+
+    # Compute a custom request (raw_url, and extra_params):
+    raw_url = url
+    response={}
+    response = client.raw(url=raw_url, verbose=True)
+    
+    print(response.text)
+    return response
+
 if __name__ == "__main__":
     PATH = os.path.realpath(os.path.join(
         os.getcwd(), os.path.dirname(__file__)))
@@ -167,14 +181,17 @@ if __name__ == "__main__":
         'apiKey': '98MD9pgfHOAGpuIWXdGS75dSl2R5OZwUEkJhgiE3ngk',
         'return': 'polyline'
     }
+    naturl='coverage/it/networks/network%3AOMI%3AAMAT_Milan_feed/lines?'
+    naturl2='coverage/fr-idf/lines?'
+    get_data_from_naitia(naturl2)
 
-    route_df= get_route_points(url,params)
-    poi_df=get_pois_on_route(route_df)
-    rank_df=get_distances_and_ranks(poi_df)
+    # route_df= get_route_points(url,params)
+    # poi_df=get_pois_on_route(route_df)
+    # rank_df=get_distances_and_ranks(poi_df,route_df)
 
-    # Display the resulting rank_df
-    print(rank_df)
-    route_score=0
-    for _, rank_row in rank_df.iterrows():
-        route_score+= rank_row['value']
-    print(route_score)
+    # # Display the resulting rank_df
+    # print(rank_df)
+    # route_score=0
+    # for _, rank_row in rank_df.iterrows():
+    #     route_score+= rank_row['value']
+    # print(route_score)
