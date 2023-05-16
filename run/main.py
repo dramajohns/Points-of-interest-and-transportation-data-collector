@@ -115,12 +115,12 @@ if __name__ == "__main__":
         'latitude': df['latitudes'].explode(),
         'longitude': df['longitudes'].explode()
     })
-    #df_geopoints = df_geopoints.reset_index()
+    df_geopoints = df_geopoints.reset_index()
     
-    #route_df = interpolate_coordinates(df_geopoints,70,50,locations)
+    route_df = interpolate_coordinates(df_geopoints,70,50,locations)
     
     #change for interploation
-    route_df=df_geopoints
+    #route_df=df_geopoints
     
     no_dub={}
     prec=7
@@ -136,7 +136,6 @@ if __name__ == "__main__":
 
     poi_data={}
     for geohash in no_dub:
-        print(geohash)
         docs = db.collection(collection_name).where('point.geohash', ">=", geohash).where('point.geohash', "<", geohash + u"\uf8ff").stream()
         for doc in docs:
             poi_data[doc.id]=doc.to_dict()
@@ -170,8 +169,9 @@ if __name__ == "__main__":
     
         # Iterate over each row in POI
         for idx, poi_row in POI.iterrows():
+            print (id)
             poi_coords = (poi_row['latitude'], poi_row['longitude'])
-            dist = distance.geodesic(route_coords, poi_coords).meters
+            dist = distance.distance(route_coords, poi_coords).meters
             
             # Check if the current POI is closer to the route than the previously nearest POI
             if dist < nearest_poi_dist:
