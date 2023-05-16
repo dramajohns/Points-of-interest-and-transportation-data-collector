@@ -162,6 +162,31 @@ def get_data_from_naitia(url):
     print(response.text)
     return response
 
+def get_lines_from_city(naturl='coverage/it/networks/network%3AOMI%3AAMAT_Milan_feed/lines?count=100&'):
+
+    response=get_data_from_naitia(naturl)
+    data=response.text
+    dictionary = json.loads(data)
+    
+    lines = {item['name']:item for item in dictionary['lines']}
+    route_list = []
+    for line_index, line_data in lines.items():
+        # Extract the desired information
+        polyline = line_data['geojson']['coordinates']
+        name = line_data['name']
+        line_id = line_data['id']
+        route_dict = {
+            'id': line_id,
+            'title': name,
+            'polyline': polyline
+        }
+        route_list.append(route_dict)
+
+    route_df = pd.DataFrame(route_list)
+    print(route_df.head())    
+    return(route_df)
+
+
 if __name__ == "__main__":
     PATH = os.path.realpath(os.path.join(
         os.getcwd(), os.path.dirname(__file__)))
