@@ -156,7 +156,6 @@ if __name__ == "__main__":
         } 
         poi_list.append(poi_dict)
     poi_df = pd.DataFrame(poi_list)
-    print(poi_df)
     rank_df = pd.DataFrame(columns=['route_latitude', 'route_longitude', 'poi_latitude', 'poi_longitude', 'title', 'rank','distance'])
 
     POI=poi_df
@@ -169,7 +168,6 @@ if __name__ == "__main__":
     
         # Iterate over each row in POI
         for idx, poi_row in POI.iterrows():
-            print (id)
             poi_coords = (poi_row['latitude'], poi_row['longitude'])
             dist = distance.distance(route_coords, poi_coords).meters
             
