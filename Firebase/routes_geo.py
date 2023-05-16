@@ -7,34 +7,34 @@ import json
 import numpy as np
 from geopy import distance
 import geopy
-import math
-url = 'https://transit.router.hereapi.com/v8/routes'
-params = {
-    'origin': '39.46610926778967,-0.38127311797081337',
-    'destination': '39.45804071065014,-0.3559325209970507',
-    'apiKey': '98MD9pgfHOAGpuIWXdGS75dSl2R5OZwUEkJhgiE3ngk',
-    'return': 'polyline'
-}
-response = requests.get(url, params=params)
-#valencia station : 39.4595, -0.38161
-# Ciudad de las Artes y las Ciencias : 39.459896, -0.35399
-# Extract coordinates from the location field
-################
-data = json.loads(response.text)
+# import math
+# url = 'https://transit.router.hereapi.com/v8/routes'
+# params = {
+#     'origin': '39.46610926778967,-0.38127311797081337',
+#     'destination': '39.45804071065014,-0.3559325209970507',
+#     'apiKey': '98MD9pgfHOAGpuIWXdGS75dSl2R5OZwUEkJhgiE3ngk',
+#     'return': 'polyline'
+# }
+# response = requests.get(url, params=params)
+# #valencia station : 39.4595, -0.38161
+# # Ciudad de las Artes y las Ciencias : 39.459896, -0.35399
+# # Extract coordinates from the location field
+# ################
+# data = json.loads(response.text)
 
-locations = [(section['departure']['place']['location']['lat'], section['departure']['place']['location']['lng']) for section in data['routes'][0]['sections']]
-polylines = [section['polyline'] for section in data['routes'][0]['sections']]
+# locations = [(section['departure']['place']['location']['lat'], section['departure']['place']['location']['lng']) for section in data['routes'][0]['sections']]
+# polylines = [section['polyline'] for section in data['routes'][0]['sections']]
 
-# create a pandas DataFrame with the locations and polylines
-df = pd.DataFrame(list(zip(locations, polylines)), columns=['location', 'polyline'])
-df['polyline'] = df['polyline'].apply(fp.decode)
-df[['latitudes', 'longitudes']] = df['polyline'].apply(lambda x: pd.Series(zip(*x)))
+# # create a pandas DataFrame with the locations and polylines
+# df = pd.DataFrame(list(zip(locations, polylines)), columns=['location', 'polyline'])
+# df['polyline'] = df['polyline'].apply(fp.decode)
+# df[['latitudes', 'longitudes']] = df['polyline'].apply(lambda x: pd.Series(zip(*x)))
 
-df_geopoints = pd.DataFrame({
-    'latitude': df['latitudes'].explode(),
-    'longitude': df['longitudes'].explode()
-})
-df_geopoints = df_geopoints.reset_index()
+# df_geopoints = pd.DataFrame({
+#     'latitude': df['latitudes'].explode(),
+#     'longitude': df['longitudes'].explode()
+# })
+# df_geopoints = df_geopoints.reset_index()
 
 def interpolate_coordinates(df,distance_threshold=100, distance_step=50,station_coords=None):
     new_rows = []
@@ -65,4 +65,5 @@ def interpolate_coordinates(df,distance_threshold=100, distance_step=50,station_
     new_df = new_df.reset_index(drop=True)
     new_df = new_df.sort_values(by=['index', 'latitude', 'longitude'])
     return new_df
-route_df = interpolate_coordinates(df_geopoints,70,50,locations)
+# route_df = interpolate_coordinates(df_geopoints,70,50,locations)
+# print(df_geopoints)
