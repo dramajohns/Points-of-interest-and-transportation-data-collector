@@ -43,39 +43,6 @@ def interpolate_coordinates(df,distance_threshold=100, distance_step=50,station_
     new_df = new_df.sort_values(by=['index', 'latitude', 'longitude'])
     return new_df
 
-# def get_polyline_data(url,params):
-    # response = requests.get(url, params=params)
-    # #valencia station : 39.4595, -0.38161
-    # # Ciudad de las Artes y las Ciencias : 39.459896, -0.35399
-    # # Extract coordinates from the location field
-    # ################
-    # data = json.loads(response.text)
-
-    # locations = [(section['departure']['place']['location']['lat'], section['departure']['place']['location']['lng']) for section in data['routes'][0]['sections']]
-    # polylines = [section['polyline'] for section in data['routes'][0]['sections']]
-
-    # # create a pandas DataFrame with the locations and polylines
-    # df = pd.DataFrame(list(zip(locations, polylines)), columns=['location', 'polyline'])
-    # df['polyline'] = df['polyline'].apply(fp.decode)
-    # df[['latitudes', 'longitudes']] = df['polyline'].apply(lambda x: pd.Series(zip(*x)))
-
-    # df_geopoints = pd.DataFrame({
-    #     'latitude': df['latitudes'].explode(),
-    #     'longitude': df['longitudes'].explode()
-    # })
-    # df_geopoints = df_geopoints.reset_index()
-    
-    # route_df = interpolate_coordinates(df_geopoints,70,50,locations)
-    # print(route_df)
-    # return route_df
-
-
-# def get_documents_within_geohash(geohash):
-#     docs = db.collection(collection_name).where('point.geohash', ">=", geohash).where('point.geohash', "<", geohash + u"\uf8ff").stream()
-#     result={}
-#     for doc in docs:
-#         result[doc.id]=doc.to_dict()
-#     return result
 def get_route_points(url,params):
     response = requests.get(url, params=params)
     #valencia station : 39.4595, -0.38161
