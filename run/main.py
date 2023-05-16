@@ -95,7 +95,7 @@ def get_pois_on_route(route_df):
     for index, poi in poi_data.items():
         # extract the desired information
         geohashs = poi['point']['geohash']
-        title = poi['title']['es']
+        title = poi['title']['it']
         latitude, longitude = gg.decode(geohashs)
         rank=poi['point']['rank']
         poi_dict = {
@@ -110,7 +110,7 @@ def get_pois_on_route(route_df):
     return poi_df
 
 def get_distances_and_ranks(poi_df,route_df):
-    POI=poi_df
+    #POI=poi_df
     rank_df = pd.DataFrame(columns=['route_latitude', 'route_longitude', 'poi_latitude', 'poi_longitude', 'title', 'rank','distance'])
 
     # Iterate over each row in route_df
@@ -121,7 +121,7 @@ def get_distances_and_ranks(poi_df,route_df):
         nearest_poi_coords = None
     
         # Iterate over each row in POI
-        for idx, poi_row in POI.iterrows():
+        for idx, poi_row in poi_df.iterrows():
             poi_coords = (poi_row['latitude'], poi_row['longitude'])
             dist = distance.distance(route_coords, poi_coords).meters
             
@@ -133,8 +133,8 @@ def get_distances_and_ranks(poi_df,route_df):
         
         # Add the nearest POI details to rank_df
         if nearest_poi_index is not None:
-            poi_title = POI.loc[nearest_poi_index, 'title']
-            poi_rank = POI.loc[nearest_poi_index, 'rank']
+            poi_title = poi_df.loc[nearest_poi_index, 'title']
+            poi_rank = poi_df.loc[nearest_poi_index, 'rank']
             poi_value = value_of_points(route_coords, nearest_poi_coords, poi_rank)
             row = pd.DataFrame({
                 'route_latitude': [route_row['latitude']],
@@ -148,7 +148,7 @@ def get_distances_and_ranks(poi_df,route_df):
             })
             rank_df = pd.concat([rank_df, row], ignore_index=True)
             # Remove the assigned poi from POI
-            POI = POI.drop(nearest_poi_index)
+            poi_df = poi_df.drop(nearest_poi_index)
     return rank_df
 
 
@@ -181,17 +181,24 @@ if __name__ == "__main__":
         'apiKey': '98MD9pgfHOAGpuIWXdGS75dSl2R5OZwUEkJhgiE3ngk',
         'return': 'polyline'
     }
+    params2={
+        'origin': '45.51355104185466,9.125797192158137',
+        'destination': '45.50787241650389,9.137093705100256',
+        'apiKey': '98MD9pgfHOAGpuIWXdGS75dSl2R5OZwUEkJhgiE3ngk',
+        'return': 'polyline'
+
+    }
     naturl='coverage/it/networks/network%3AOMI%3AAMAT_Milan_feed/lines?'
     naturl2='coverage/fr-idf/lines?'
-    get_data_from_naitia(naturl2)
+    #get_data_from_naitia(naturl2)
 
-    # route_df= get_route_points(url,params)
-    # poi_df=get_pois_on_route(route_df)
-    # rank_df=get_distances_and_ranks(poi_df,route_df)
+    route_df= get_route_points(url,params2)
+    poi_df=get_pois_on_route(route_df)
+    rank_df=get_distances_and_ranks(poi_df,route_df)
 
-    # # Display the resulting rank_df
-    # print(rank_df)
-    # route_score=0
-    # for _, rank_row in rank_df.iterrows():
-    #     route_score+= rank_row['value']
-    # print(route_score)
+    # Display the resulting rank_df
+    print(rank_df)
+    route_score=0
+    for _, rank_row in rank_df.iterrows():
+        route_score+= rank_row['value']
+    print(route_score)
