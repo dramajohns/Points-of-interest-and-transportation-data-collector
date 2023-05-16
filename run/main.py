@@ -76,26 +76,7 @@ def interpolate_coordinates(df,distance_threshold=100, distance_step=50,station_
 #     for doc in docs:
 #         result[doc.id]=doc.to_dict()
 #     return result
-
-if __name__ == "__main__":
-    PATH = os.path.realpath(os.path.join(
-        os.getcwd(), os.path.dirname(__file__)))
-    CREDENTIAL = 'urbanmonkeys-9ac18-0fac0d4b77a8.json'
-    # Use a service account
-    cred = credentials.Certificate(os.path.join(PATH, CREDENTIAL))
-    firebase_admin.initialize_app(cred)
-    db = firestore.client()
-    
-    collection_name= "test_poi"
-    
-    url = 'https://transit.router.hereapi.com/v8/routes'
-    params = {
-        'origin': '39.46610926778967,-0.38127311797081337',
-        'destination': '39.45804071065014,-0.3559325209970507',
-        'apiKey': '98MD9pgfHOAGpuIWXdGS75dSl2R5OZwUEkJhgiE3ngk',
-        'return': 'polyline'
-    }
-
+def get_route_points(url,params):
     response = requests.get(url, params=params)
     #valencia station : 39.4595, -0.38161
     # Ciudad de las Artes y las Ciencias : 39.459896, -0.35399
@@ -116,12 +97,13 @@ if __name__ == "__main__":
         'longitude': df['longitudes'].explode()
     })
     df_geopoints = df_geopoints.reset_index()
-    
     route_df = interpolate_coordinates(df_geopoints,70,50,locations)
+    return route_df
     
     #change for interploation
     #route_df=df_geopoints
-    
+def get_pois_on_route(route_df):
+
     no_dub={}
     prec=7
     for _,route_row in route_df.iterrows():
@@ -156,9 +138,12 @@ if __name__ == "__main__":
         } 
         poi_list.append(poi_dict)
     poi_df = pd.DataFrame(poi_list)
+    return poi_df
+
+def get_distances_and_ranks(poi_df):
+    POI=poi_df
     rank_df = pd.DataFrame(columns=['route_latitude', 'route_longitude', 'poi_latitude', 'poi_longitude', 'title', 'rank','distance'])
 
-    POI=poi_df
     # Iterate over each row in route_df
     for _, route_row in route_df.iterrows():
         route_coords = (route_row['latitude'], route_row['longitude'])
@@ -195,6 +180,30 @@ if __name__ == "__main__":
             rank_df = pd.concat([rank_df, row], ignore_index=True)
             # Remove the assigned poi from POI
             POI = POI.drop(nearest_poi_index)
+    return rank_df
+
+if __name__ == "__main__":
+    PATH = os.path.realpath(os.path.join(
+        os.getcwd(), os.path.dirname(__file__)))
+    CREDENTIAL = 'urbanmonkeys-9ac18-0fac0d4b77a8.json'
+    # Use a service account
+    cred = credentials.Certificate(os.path.join(PATH, CREDENTIAL))
+    firebase_admin.initialize_app(cred)
+    db = firestore.client()
+    
+    collection_name= "test_poi"
+    
+    url = 'https://transit.router.hereapi.com/v8/routes'
+    params = {
+        'origin': '39.46610926778967,-0.38127311797081337',
+        'destination': '39.45804071065014,-0.3559325209970507',
+        'apiKey': '98MD9pgfHOAGpuIWXdGS75dSl2R5OZwUEkJhgiE3ngk',
+        'return': 'polyline'
+    }
+
+    route_df= get_route_points(url,params)
+    poi_df=get_pois_on_route(route_df)
+    rank_df=get_distances_and_ranks(poi_df)
 
     # Display the resulting rank_df
     print(rank_df)
