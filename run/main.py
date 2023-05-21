@@ -56,6 +56,12 @@ def get_route_points(url,params):
     locations = [(section['departure']['place']['location']['lat'], section['departure']['place']['location']['lng']) for section in data['routes'][0]['sections']]
     polylines = [section['polyline'] for section in data['routes'][0]['sections']]
 
+    stations_dict = {}
+    for section in data['routes'][0]['sections']:
+                idx = section['id']
+                lat = section['departure']['place']['location']['lat']
+                lng = section['departure']['place']['location']['lng']
+                stations_dict[idx] = (lat, lng)            
     # create a pandas DataFrame with the locations and polylines
     df = pd.DataFrame(list(zip(locations, polylines)), columns=['location', 'polyline'])
     df['polyline'] = df['polyline'].apply(fp.decode)
@@ -66,13 +72,26 @@ def get_route_points(url,params):
         'longitude': df['longitudes'].explode()
     })
     df_geopoints = df_geopoints.reset_index()
-    route_df = interpolate_coordinates(df_geopoints,70,50,locations)
+    geopoints_list = df_geopoints.to_dict(orient='records')
+
+    route_df = interpolate_coordinates(geopoints_list,70,50,locations)
     return route_df
     
     #change for interploation
     #route_df=df_geopoints
-def get_pois_on_route(route_df):
-
+def get_documents_within_geohash(geohash):
+    docs = db.collection(collection_name).where('point.geohash', ">=", geohash).where('point.geohash', "<", geohash + u"\uf8ff").stream()
+    result={}
+    for doc in docs:
+        result[doc.id]=doc.to_dict()
+    return (result)   
+    
+def get_pois_on_route(poly):
+    latitude = [coord[1] for coord in poly[0]]
+    longitude = [coord[0] for coord in poly[0]]
+    # Create DataFrame
+    route_df = pd.DataFrame({'latitude': latitude, 'longitude': longitude})
+    #POI=poi_df
     no_dub={}
     prec=7
     for _,route_row in route_df.iterrows():
@@ -86,10 +105,9 @@ def get_pois_on_route(route_df):
             no_dub[geohash]=None
 
     poi_data={}
-    for geohash in no_dub:
-        docs = db.collection(collection_name).where('point.geohash', ">=", geohash).where('point.geohash', "<", geohash + u"\uf8ff").stream()
-        for doc in docs:
-            poi_data[doc.id]=doc.to_dict()
+    for geohash in no_dub.keys():
+        documents = get_documents_within_geohash(geohash)
+        poi_data.update(documents)
 
     poi_list = []
     for index, poi in poi_data.items():
@@ -109,7 +127,12 @@ def get_pois_on_route(route_df):
     poi_df = pd.DataFrame(poi_list)
     return poi_df
 
-def get_distances_and_ranks(poi_df,route_df):
+def get_distances_and_ranks(poi_df,poly):
+
+    latitude = [coord[1] for coord in poly[0]]
+    longitude = [coord[0] for coord in poly[0]]
+    # Create DataFrame
+    route_df = pd.DataFrame({'latitude': latitude, 'longitude': longitude})
     #POI=poi_df
     rank_df = pd.DataFrame(columns=['route_latitude', 'route_longitude', 'poi_latitude', 'poi_longitude', 'title', 'rank','value','distance'])
     # Iterate over each row in POI
@@ -169,7 +192,7 @@ def get_lines_from_city(naturl='coverage/it/networks/network%3AOMI%3AAMAT_Milan_
     dictionary = json.loads(data)
     
     lines = {item['name']:item for item in dictionary['lines']}
-    route_list = []
+    routes_dict = {}
     for line_index, line_data in lines.items():
         # Extract the desired information
         polyline = line_data['geojson']['coordinates']
@@ -180,11 +203,8 @@ def get_lines_from_city(naturl='coverage/it/networks/network%3AOMI%3AAMAT_Milan_
             'title': name,
             'polyline': polyline
         }
-        route_list.append(route_dict)
-
-    route_df = pd.DataFrame(route_list)
-    print(route_df.head())    
-    return(route_df)
+        routes_dict[line_index] = route_dict
+    return(routes_dict)
 
 
 if __name__ == "__main__":
@@ -216,9 +236,16 @@ if __name__ == "__main__":
     naturl2='coverage/fr-idf/lines?'
     #get_data_from_naitia(naturl2)
 
-    route_df= get_route_points(url,params2)
-    poi_df=get_pois_on_route(route_df)
-    rank_df=get_distances_and_ranks(poi_df,route_df)
+    routes_dict=get_lines_from_city(naturl='coverage/it/networks/network%3AOMI%3AAMAT_Milan_feed/lines?count=10&')
+    #route_df= get_route_points(url,params2)
+    #poi_df=get_pois_on_route(route_dict)
+    
+    for _, data in routes_dict.items():
+        poly=data['polyline']
+        print('running line :',data['title'])
+        poi_df=get_pois_on_route(poly)
+        rank_df=get_distances_and_ranks(poi_df,poly)
+        print('finished running line :',data['title'])
 
     # Display the resulting rank_df
     print(rank_df)
