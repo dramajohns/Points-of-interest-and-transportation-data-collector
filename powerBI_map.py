@@ -26,17 +26,21 @@ def get_dataframe():
     rows = []
     for _, value in firebase_poi.items():
         row = {
+            'source': "firebase",
             'poi_longitude': gg.decode(value['point']['geohash'])[1],
             'poi_latitude': gg.decode(value['point']['geohash'])[0],
-            'title': value['title']
+            'title': value['title'],
+            'time': None
         }
         rows.append(row)
 
     for _, value in play_go.iterrows():
         row = {
+            'source': "play&go",
             'poi_longitude': value['longitude'],
             'poi_latitude': value['latitude'],
-            'title': value['pointOfInterest']
+            'title': value['pointOfInterest'],
+            'time' : value ['date']
         }
         rows.append(row)
 
