@@ -1,3 +1,9 @@
+# -*- coding: utf-8 -*-
+"""
+Created on Wed May 31 11:41:23 2023
+
+@author: fedib
+"""
 import pandas as pd
 import matplotlib.pyplot as plt
 import overpass
@@ -25,8 +31,9 @@ for stop in range(stops_count):
     bus_stops_df = pd.concat([bus_stops_df, row], ignore_index=True)
     
 #bus lines
-
-
+nominatim = Nominatim()
+area_id = nominatim.query('Lübeck, Germany').areaId()
+overpass = Overpass()   
 query = overpassQueryBuilder(area=area_id, elementType=['relation'], selector='"route"="bus"',includeGeometry=True)
 result = overpass.query(query, timeout=600) 
 
@@ -36,26 +43,15 @@ result = overpass.query(query, timeout=600)
 # query = overpassQueryBuilder(area=vienna.areaId(), elementType=['way', 'relation'], selector='"natural"="water"', includeGeometry=True)
 # result = Overpass().query(query)
 
-result.elements()[0].geometry()["coordinates"]
-for route in result.elements()[2]:
-    if route['type']=='way':
-        print(route.geometry())
+json_result=result.toJSON()
+lats = []
+lons = []
+for relation in json_result['elements']:
+    for members in relation['members']:
+        if members['type']=='way':
+            geometry=members['geometry']
+            for coord in geometry:
+                lats.append(coord['lat'])
+                lons.append(coord['lon'])             
 
-    
-for route in bus_routes:
-    # try:
-        geometry = route.geometry()
-        lats = []
-        lons = []
-
-        for geom in geometry:
-             if geom.Type() == 'LineStrings':
-                coords = geom.geometry()['coordinates']
-                lats.extend([coord[1] for coord in coords])
-                lons.extend([coord[0] for coord in coords])
-        plt.plot(lons, lats)
-     # except Exception as e:
-     #     print(f"Skipped bus route with relation ID {route.id()}: {str(e)}")
-
-# Display the plot
-plt.show()
+lines_coord_df = pd.DataFrame({'Latitudes': lats, 'Longitudes': lons})
