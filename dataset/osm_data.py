@@ -46,12 +46,21 @@ result = overpass.query(query, timeout=600)
 json_result=result.toJSON()
 lats = []
 lons = []
+role=[]
+ref=[]
 for relation in json_result['elements']:
     for members in relation['members']:
         if members['type']=='way':
-            geometry=members['geometry']
+            geometry=members['geometry']           
             for coord in geometry:
+                ref.append(members['ref'])
+                role.append('polyline')
                 lats.append(coord['lat'])
-                lons.append(coord['lon'])             
+                lons.append(coord['lon'])
+        else :
+            ref.append(members['ref'])
+            role.append(members['role'])
+            lats.append(members['lat'])
+            lons.append(members['lon'])
 
-lines_coord_df = pd.DataFrame({'Latitudes': lats, 'Longitudes': lons})
+lines_coord_df = pd.DataFrame({'ref': ref, 'role': role,'lats': lats, 'lons': lons})
