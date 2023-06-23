@@ -48,6 +48,7 @@ def local_networklines(json_result):
             local_network_lines = {item['id']: item for item in network_lines}
     return(local_network_lines)
 
+#get local network in a country by looping through the states, currently only germany.
 def network_by_country(country): #first letter is uppercase
     overpass = Overpass()
     nominatim = Nominatim()
