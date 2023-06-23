@@ -53,7 +53,7 @@ def network_by_country(country): #first letter is uppercase
     nominatim = Nominatim()
     all_networks={}
     for state in states[country]:
-        area_id = nominatim.query('Thüringen').areaId()#get state ID
+        area_id = nominatim.query(state).areaId()#get state ID
         query = overpassQueryBuilder(area=area_id, elementType=['relation'], selector='"route"="bus"',includeGeometry=True)# get bus routes
         result = overpass.query(query, timeout=600) 
         json_result=result.toJSON()#convert to json
