@@ -7,7 +7,7 @@ Created on Wed May 31 11:41:23 2023
 import math
 import pandas as pd
 import matplotlib.pyplot as plt
-import overpass
+# import overpass
 from OSMPythonTools.nominatim import Nominatim
 from OSMPythonTools.overpass import overpassQueryBuilder, Overpass
 from geopy.distance import geodesic
@@ -17,6 +17,7 @@ states={'Germany':["Berlin", "Bayern","Niedersachsen","Baden-Württemberg","Rhei
 "Sachsen-Anhalt","Brandenburg","Mecklenburg-Vorpommern","Hamburg","Schleswig-Holstein",
 "Saarland","Bremen",]}
 
+# (123123,34545)
 
 overpass = Overpass()
 nominatim = Nominatim()
@@ -38,11 +39,26 @@ def calculate_bounding_box(geopoint, d):
 # convert the json result into a dict while filtering the local networks
 def local_networklines(json_result): 
     network_lines=json_result['elements'] #all the data we need is stored in the 'elements' key
+    try:
+        for network in network_lines:
+            del network['bounds'] # the bounds key also has data we don't need, so we delete it.
+            del network['type']# the type key also has data we don't need, so we delete it.
+    except KeyError:
+            pass
     for network in network_lines:
-        del network['bounds'] # the bounds key also has data we don't need, so we delete it.
-    for network in network_lines:
-        if 'tags' in network and 'network:short' in network['tags']: #up until now, only the local transportation has a 'network:short' tag, so we filter using that
-            local_network_lines = {item['id']: item for item in network_lines} #create output DICT, with the network 'ID' as keys
+        if 'tags' in network and ('network:short' in network['tags'] or 'public_transport:version' in network['tags'])  : #up until now, only the local transportation has a 'network:short' tag, so we filter using that
+            stop=[]
+            way=[]
+            for members in network['members']:
+                if members['type']=='node' and members['role']== 'stop':
+                    stop.append((members['lat'],members['lon']))
+                elif members['type']=='way' :
+                    for coordinates in members['geometry']:
+                        way.append((coordinates['lat'],coordinates['lon']))
+            network['members']={'stop':stop, 'way':way}      
+              
+    local_network_lines = {item['id']: item for item in network_lines} #create output DICT, with the network 'ID' as keys
+    
     return(local_network_lines)
 
 # run through the the states dict to query all the data for a specific country
@@ -63,8 +79,6 @@ def network_by_country(country): #first letter is uppercase
     return(all_networks)
 
 network_json=network_by_country('Germany')
-
-
 import json
 
 # Convert the JSON object to a string
@@ -78,57 +92,3 @@ with open(file_path, 'w') as file:
     # Write the JSON string to the file
     file.write(json_string)
 
-
-# # bus stops
-# query = overpassQueryBuilder(area=area_id, elementType='node', selector='"highway"="bus_stop"', includeGeometry=True,out='body')
-# busStops = overpass.query(query)
-# stops_count=busStops.countNodes()
-# stops_dict={}
-
-# for stop in range(stops_count):
-#     coordinates=(busStops.nodes()[stop].lat(),busStops.nodes()[stop].lon())
-#     stops_dict[stop]=coordinates
-    
-# bus_stops_df=pd.DataFrame(columns=['latitude', 'longitude'])   
-# for stop in range(stops_count):
-#     lat = busStops.nodes()[stop].lat()
-#     lon = busStops.nodes()[stop].lon()
-#     row = pd.DataFrame({'latitude': [lat], 'longitude': [lon]})
-#     bus_stops_df = pd.concat([bus_stops_df, row], ignore_index=True)
-
-# #dataframe for POWER BI
-# lats = []
-# lons = []
-# role=[]
-# ref=[]
-# line=[]
-# for relation in json_result['elements']:
-#     if 'tags' in relation and 'network:short' in relation['tags']:
-#         line_name=relation["tags"]['network:short']
-#         for members in relation['members']:
-#             if members['type']=='way':
-#                 geometry=members['geometry']           
-#                 for coord in geometry:
-#                     ref.append(members['ref'])
-#                     line.append(line_name)
-#                     role.append('polyline')
-#                     lats.append(coord['lat'])
-#                     lons.append(coord['lon'])
-#             else :
-#                 ref.append(members['ref'])
-#                 line.append(line_name)
-#                 role.append(members['role'])
-#                 lats.append(members['lat'])
-#                 lons.append(members['lon'])
-
-# lines_coord_df = pd.DataFrame({'ref': ref,'network': line, 'role': role,'lats': lats, 'lons': lons})
-# print(lines_coord_df.head())
-# network=0
-# total_lines=0
-# for relation in json_result['elements']:
-#         total_lines+=1
-#         for idx,_ in relation["tags"].items():
-#                  if idx=='network:short':
-#                      network+=1
-# print(total_lines)                    
-# print(network)  
