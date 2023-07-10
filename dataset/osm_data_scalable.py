@@ -1,11 +1,8 @@
-
-import pandas as pd
-import matplotlib.pyplot as plt
 import math
 from OSMPythonTools.nominatim import Nominatim
 from OSMPythonTools.overpass import overpassQueryBuilder, Overpass
-from geopy.distance import geodesic
-import pandas as pd
+# from geopy.distance import geodesic
+# import pandas as pd
 import geopandas as gpd
 from shapely.geometry import Point
 
@@ -37,6 +34,13 @@ def country_coordinates(country,step=0.5):
         lon += step_lon
     return(points)
 
+# # Create a DataFrame from the subdivision points
+# df = pd.DataFrame(points, columns=['Longitude', 'Latitude'])
+
+# # Print the DataFrame
+# print(df)
+# g=(1,2)
+# l,h=g
 def calculate_bounding_box(geopoint, d=1):
     lat, lon = geopoint
     radius = 6371  # Radius of the Earth in kilometers
@@ -80,32 +84,50 @@ def local_networklines(json_result):
 overpass = Overpass()
 nominatim = Nominatim()
 
-# run through the the states dict to query all the data for a specific country
-def network_by_country(country, step=0.5, bbox_radius=20): #first letter is uppercase, step is the distance beetween coordinates
-    points=country_coordinates(country, step)
-    all_networks={}# define our output dict
-    for point in points: # loop through the points inside the country boundaries
-        bbx = calculate_bounding_box(point, bbox_radius)
-        query = overpassQueryBuilder(bbox=bbx, elementType=['relation'], selector='"route"="bus"',includeGeometry=True)# get bus routes
-        result = overpass.query(query, timeout=600) 
-        json_result=result.toJSON() #convert to json
-        local_networklines_dict=local_networklines(json_result)# filter the result using the 'local_networklines' function
-        all_networks.update(local_networklines_dict) # update our output dict, and ensure there is no duplicates
-    return(all_networks)
 
-network_json=network_by_country('Germany')
+def network_by_country(country, network_type="bus", step=0.5, bbox_radius=20): # Country name ,"network_type" 'bus' or 'tram', "step" is the distance beetween coordinates, "bbox_radius" is radius of search around each point
+      match network_type: # check network_type
+          case "bus": # In case the network_tyype is 'bus'
+            points=country_coordinates(country, step)
+            all_networks={}# define our output dict
+            for point in points: # loop through the points inside the country boundaries
+                bbx = calculate_bounding_box(point, bbox_radius)
+                query = overpassQueryBuilder(bbox=bbx, elementType=['relation'], selector='"route"="bus"',includeGeometry=True)# get bus routes
+                result = overpass.query(query, timeout=600) 
+                json_result=result.toJSON() #convert to json
+                local_networklines_dict=local_networklines(json_result)# filter the result using the 'local_networklines' function
+                all_networks.update(local_networklines_dict) # update our output dict, and ensure there is no duplicates
+          case "tram": # In case the network_tyype is 'tram'
+             points=country_coordinates(country, step)
+             all_networks={}# define our output dict
+             for point in points: # loop through the points inside the country boundaries
+                 bbx = calculate_bounding_box(point, bbox_radius)
+                 json_results=[]# create a a list to store the queries in because we have 2 seperate queries 
+                 query = overpassQueryBuilder(bbox=bbx, elementType=['relation'], selector='"route"="subway"',includeGeometry=True)# get subway routes
+                 result = overpass.query(query, timeout=600) 
+                 json_result_subway=result.toJSON() #convert the subway results to json
+                 json_results.append(json_result_subway) # save the query to the list
+                 query = overpassQueryBuilder(bbox=bbx, elementType=['relation'], selector='"route"="tram"',includeGeometry=True)# get tram routes
+                 result = overpass.query(query, timeout=600) 
+                 json_result_tram=result.toJSON() #convert the tram results to json
+                 json_results.append(json_result_tram)# save the query to the list
+                 for json_result in json_results : # loop through the tram and sibway results 
+                     local_networklines_dict=local_networklines(json_result)# filter the result using the 'local_networklines' function
+                     all_networks.update(local_networklines_dict) # update our output dict, and ensure there is no duplicates
 
+      return(all_networks)
+
+network_json=network_by_country('Spain','tram') #country = 'spain', network_type="tram", step=0.5, bbox_radius=20
     
-    
-# import json
+import json
 
-# # Convert the JSON object to a string with custom formatting
-# json_string = json.dumps(network_json, indent=4, separators=(',', ': '))
+# Convert the JSON object to a string with custom formatting
+json_string = json.dumps(network_json, indent=4, separators=(',', ': '))
 
-# # Specify the file path where you want to save the JSON
-# file_path = "C:/STUDY/GITHUB CODES/open_data/dataset/network_json_subdivision.json"
+# Specify the file path where you want to save the JSON
+file_path = "C:/STUDY/GITHUB CODES/open_data/dataset/network_json_subdivision.json"
 
-# # Open the file in write mode
-# with open(file_path, 'w') as file:
-#     # Write the JSON string to the file
-#     file.write(json_string)
+# Open the file in write mode
+with open(file_path, 'w') as file:
+    # Write the JSON string to the file
+    file.write(json_string)
