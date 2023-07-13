@@ -1,3 +1,4 @@
+
 import math
 from OSMPythonTools.nominatim import Nominatim
 from OSMPythonTools.overpass import overpassQueryBuilder, Overpass
@@ -5,6 +6,7 @@ from OSMPythonTools.overpass import overpassQueryBuilder, Overpass
 # import pandas as pd
 import geopandas as gpd
 from shapely.geometry import Point
+import json
 
 def country_coordinates(country,step=0.5):
     # Retrieve the boundary data for Germany
@@ -66,11 +68,11 @@ def local_networklines(json_result):
     except KeyError: # this is the error ffor a missing key
             pass
     for network in network_lines:
-        if 'tags' in network and ('network:short' in network['tags'] or 'public_transport:version' in network['tags'])  : #for now local transportation either has a 'network:short' tag or'public_transport:version', so we filter using that
+        if 'tags' in network : # and ('network:short' in network['tags'] or 'public_transport:version' in network['tags'] or network['tags']['route'] in ['subway','tram'] or network['tags']['network'] in ['local','regional'])  : #for now local transportation either has a 'network:short' tag or'public_transport:version', so we filter using that
             stop=[] # define the list of stop
             way=[] # define the list of ways
             for members in network['members']: # accessing the nodes and ways in the json result
-                if members['type']=='node' and members['role']== 'stop': #check if the element is a stop
+                if members['type']=='node': #and (members['role']== 'stop' or members['role']== ''): #check if the element is a stop
                     stop.append((round(members['lat'],5),round(members['lon'],5))) #append the stop to the list of stops
                 elif members['type']=='way' : # else the elment is a way
                     for coordinates in members['geometry']: # the coordinates are stored in a geometry key for way elements
@@ -84,20 +86,31 @@ def local_networklines(json_result):
 overpass = Overpass()
 nominatim = Nominatim()
 
-
+# run through the the states dict to query all the data for a specific country
 def network_by_country(country, network_type="bus", step=0.5, bbox_radius=20): # Country name ,"network_type" 'bus' or 'tram', "step" is the distance beetween coordinates, "bbox_radius" is radius of search around each point
-      match network_type: # check network_type
-          case "bus": # In case the network_tyype is 'bus'
+      match network_type:
+          case "bus":
             points=country_coordinates(country, step)
             all_networks={}# define our output dict
             for point in points: # loop through the points inside the country boundaries
                 bbx = calculate_bounding_box(point, bbox_radius)
+                json_results=[]# create a a list to store the queries in because we have 2 seperate queries 
                 query = overpassQueryBuilder(bbox=bbx, elementType=['relation'], selector='"route"="bus"',includeGeometry=True)# get bus routes
                 result = overpass.query(query, timeout=600) 
-                json_result=result.toJSON() #convert to json
-                local_networklines_dict=local_networklines(json_result)# filter the result using the 'local_networklines' function
-                all_networks.update(local_networklines_dict) # update our output dict, and ensure there is no duplicates
-          case "tram": # In case the network_tyype is 'tram'
+                json_result_bus=result.toJSON() #convert the bus results to json
+                json_results.append(json_result_bus) # save the query to the list
+                query = overpassQueryBuilder(bbox=bbx, elementType=['relation'], selector='"route"="funicular"',includeGeometry=True)# get funicular routes
+                result = overpass.query(query, timeout=600) 
+                json_result_funicular=result.toJSON() #convert the funicular results to json
+                json_results.append(json_result_funicular)# save the query to the list
+                query = overpassQueryBuilder(bbox=bbx, elementType=['relation'], selector='"route"="ferry"',includeGeometry=True)# get ferry routes
+                result = overpass.query(query, timeout=600) 
+                json_result_ferry=result.toJSON() #convert the ferry results to json
+                json_results.append(json_result_ferry)# save the query to the list
+                for json_result in json_results : # loop through all transportations types
+                    local_networklines_dict=local_networklines(json_result)# filter the result using the 'local_networklines' function
+                    all_networks.update(local_networklines_dict) # update our output dict, and ensure there is no duplicates
+          case "tram":
              points=country_coordinates(country, step)
              all_networks={}# define our output dict
              for point in points: # loop through the points inside the country boundaries
@@ -117,17 +130,20 @@ def network_by_country(country, network_type="bus", step=0.5, bbox_radius=20): #
 
       return(all_networks)
 
-network_json=network_by_country('Spain','tram') #country = 'spain', network_type="tram", step=0.5, bbox_radius=20
+
+def json_result_file (network_json, file_path):
+    # Convert the JSON object to a string with custom formatting
+    json_string = json.dumps(network_json, indent=4, separators=(',', ': '))
     
-import json
-
-# Convert the JSON object to a string with custom formatting
-json_string = json.dumps(network_json, indent=4, separators=(',', ': '))
-
-# Specify the file path where you want to save the JSON
-file_path = "C:/STUDY/GITHUB CODES/open_data/dataset/network_json_subdivision.json"
-
-# Open the file in write mode
-with open(file_path, 'w') as file:
-    # Write the JSON string to the file
-    file.write(json_string)
+    # Specify the file path where you want to save the JSON
+    file_path = file_path
+    
+    # Open the file in write mode
+    with open(file_path, 'w') as file:
+        # Write the JSON string to the file
+        file.write(json_string)
+        
+        
+file_path = "C:/STUDY/GITHUB CODES/open_data/dataset/Netherlands__bus_network_json.json"
+network_json=network_by_country('Netherlands','bus',0.2,20)
+json_result_file(network_json, file_path)
