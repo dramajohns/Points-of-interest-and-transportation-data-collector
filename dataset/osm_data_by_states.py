@@ -1,43 +1,24 @@
-# -*- coding: utf-8 -*-
-"""
-Created on Wed May 31 11:41:23 2023
-
-@author: fedib
-"""
-import math
-import pandas as pd
-import matplotlib.pyplot as plt
 # import overpass
 from OSMPythonTools.nominatim import Nominatim
 from OSMPythonTools.overpass import overpassQueryBuilder, Overpass
-from geopy.distance import geodesic
+import json
 
-#dict for states, the idea is to make a dict for states for countries we're working on
-states={'Germany':["Berlin", "Bayern","Niedersachsen","Baden-Württemberg","Rheinland-Pfalz","Sachsen","Thüringen","Hessen","Nordrhein-Westfalen",
-"Sachsen-Anhalt","Brandenburg","Mecklenburg-Vorpommern","Hamburg","Schleswig-Holstein",
-"Saarland","Bremen",]}
-
-# (123123,34545)
-
-overpass = Overpass()
-nominatim = Nominatim()
-def calculate_bounding_box(geopoint, d):
-    lat, lon = geopoint
-    radius = 6371  # Radius of the Earth in kilometers
-
-    # Calculate the north-east point
-    d_lat = d / radius
-    d_lon = d / (radius * math.cos(math.radians(lat)))
-    ne_lat = round(lat + math.degrees(d_lat), 5)
-    ne_lon = round(lon + math.degrees(d_lon), 5)
-
-    # Calculate the south-west point
-    sw_lat = round(lat - math.degrees(d_lat), 5)
-    sw_lon = round(lon - math.degrees(d_lon), 5)
-    return [sw_lat, sw_lon, ne_lat, ne_lon]
+def get_states(country_name):
+    overpass = Overpass()
+    nominatim = Nominatim()
+    area_id = nominatim.query(country_name).areaId()
+    query = f'(area({area_id})->.a;rel(area.a)["admin_level"="4"];);out;'
+    result = overpass.query(query)
+    states_data = result.toJSON()
+    state_names=[]
+    for element in states_data["elements"]:
+        if "tags" in element and "name" in element["tags"]:
+            if element["tags"]["name"]!= "Deutschland":
+                state_names.append(element["tags"]["name"])
+    return state_names
 
 # convert the json result into a dict while filtering the local networks
-def local_networklines(json_result): 
+def local_networklines(json_result,state): 
     network_lines=json_result['elements'] #all the data we need is stored in the 'elements' key
     try: # some network lines don't have the 'bound' key, we make an exception for that error
         for network in network_lines:
@@ -46,48 +27,87 @@ def local_networklines(json_result):
     except KeyError: # this is the error ffor a missing key
             pass
     for network in network_lines:
-        if 'tags' in network and ('network:short' in network['tags'] or 'public_transport:version' in network['tags'])  : #for now local transportation either has a 'network:short' tag or'public_transport:version', so we filter using that
+        if 'tags' in network : # and ('network:short' in network['tags'] or 'public_transport:version' in network['tags'] or network['tags']['route'] in ['subway','tram'] or network['tags']['network'] in ['local','regional'])  : #for now local transportation either has a 'network:short' tag or'public_transport:version', so we filter using that
             stop=[] # define the list of stop
             way=[] # define the list of ways
+            state_tag={'state':state}
             for members in network['members']: # accessing the nodes and ways in the json result
-                if members['type']=='node' and members['role']== 'stop': #check if the element is a stop
+                if members['type']=='node': #and (members['role']== 'stop' or members['role']== ''): #check if the element is a stop
                     stop.append((round(members['lat'],5),round(members['lon'],5))) #append the stop to the list of stops
                 elif members['type']=='way' : # else the elment is a way
                     for coordinates in members['geometry']: # the coordinates are stored in a geometry key for way elements
                         way.append((round(coordinates['lat'],5),round(coordinates['lon'],5)))#append the way to the list of ways
             network['members']={'stop':stop, 'way':way} # transform the structure and how coordinates are stored in the network_lines 
-              
+            network['tags'].update(state_tag)
     local_network_lines = {item['id']: item for item in network_lines} #create output DICT, with the network 'ID' as keys using the transformed network_lines
     
     return(local_network_lines)
 
 # run through the the states dict to query all the data for a specific country
-def network_by_country(country): #first letter is uppercase
-    all_networks={}# define our output dict
-    s=0# counter to limite the query run time / optional
-    for state in states[country]: # loop through the states inside the states dict
-        print(state)
-        area_id = nominatim.query(state).areaId()#get state ID
-        query = overpassQueryBuilder(area=area_id, elementType=['relation'], selector='"route"="bus"',includeGeometry=True)# get bus routes
-        result = overpass.query(query, timeout=600) 
-        json_result=result.toJSON() #convert to json
-        local_networklines_dict=local_networklines(json_result)# filter the result using the 'local_networklines' function
-        all_networks.update(local_networklines_dict) # update our output dict, and ensure there is no duplicates
-        s+=1 # the counter to limite the run time / optional
-        if s ==1 :
-            break
-    return(all_networks)
+def network_by_country(country, network_type="bus"): # Country name ,"network_type" 'bus' or 'tram'
+        overpass = Overpass()
+        nominatim = Nominatim()
+        match network_type:
+          case "bus":
+            state_names=get_states(country)
+            all_networks={}# define our output dict
+            for state in state_names: # loop through the states
+                area_id = nominatim.query(state).areaId()#get state ID
+                print(state)
+                print(area_id)
+                json_results=[]# create a a list to store the queries in because we have 2 seperate queries 
+                if area_id != None :
+                    query = overpassQueryBuilder(area=area_id, elementType=['relation'], selector='"route"="bus"',includeGeometry=True)# get bus routes
+                    result = overpass.query(query, timeout=600) 
+                    json_result_bus=result.toJSON() #convert the bus results to json
+                    json_results.append(json_result_bus) # save the query to the list
+                    query = overpassQueryBuilder(area=area_id, elementType=['relation'], selector='"route"="funicular"',includeGeometry=True)# get funicular routes
+                    result = overpass.query(query, timeout=600) 
+                    json_result_funicular=result.toJSON() #convert the funicular results to json
+                    json_results.append(json_result_funicular)# save the query to the list
+                    query = overpassQueryBuilder(area=area_id, elementType=['relation'], selector='"route"="ferry"',includeGeometry=True)# get ferry routes
+                    result = overpass.query(query, timeout=600) 
+                    json_result_ferry=result.toJSON() #convert the ferry results to json
+                    json_results.append(json_result_ferry)# save the query to the list
+                    for json_result in json_results : # loop through all transportations types
+                        local_networklines_dict=local_networklines(json_result, state)# filter the result using the 'local_networklines' function
+                        all_networks.update(local_networklines_dict) # update our output dict, and ensure there is no duplicates
+          case "tram":
+             state_names=get_states(country)
+             all_networks={}# define our output dict
+             for state in state_names: # loop through the states
+                 area_id = nominatim.query(state).areaId()#get state ID 
+                 print(state)
+                 print(area_id)
+                 if area_id != None :
+                     json_results=[]# create a a list to store the queries in because we have 2 seperate queries 
+                     query = overpassQueryBuilder(area=area_id, elementType=['relation'], selector='"route"="subway"',includeGeometry=True)# get subway routes
+                     result = overpass.query(query, timeout=600) 
+                     json_result_subway=result.toJSON() #convert the subway results to json
+                     json_results.append(json_result_subway) # save the query to the list
+                     query = overpassQueryBuilder(area=area_id, elementType=['relation'], selector='"route"="tram"',includeGeometry=True)# get tram routes
+                     result = overpass.query(query, timeout=600) 
+                     json_result_tram=result.toJSON() #convert the tram results to json
+                     json_results.append(json_result_tram)# save the query to the list
+                     for json_result in json_results : # loop through the tram and sibway results 
+                         local_networklines_dict=local_networklines(json_result, state)# filter the result using the 'local_networklines' function
+                         all_networks.update(local_networklines_dict) # update our output dict, and ensure there is no duplicates
 
-network_json=network_by_country('Germany')
-import json
+        return(all_networks)
 
-# Convert the JSON object to a string
-json_string = json.dumps(network_json)
 
-# Specify the file path where you want to save the JSON
-file_path = "C:/STUDY/GITHUB CODES/open_data/dataset/network_json.json"
-
-# Open the file in write mode
-with open(file_path, 'w') as file:
-    # Write the JSON string to the file
-    file.write(json_string)
+def json_result_file (network_json, file_path):
+    # Convert the JSON object to a string with custom formatting
+    json_string = json.dumps(network_json, indent=4, separators=(',', ': '))
+    
+    # Specify the file path where you want to save the JSON
+    file_path = file_path
+    
+    # Open the file in write mode
+    with open(file_path, 'w') as file:
+        # Write the JSON string to the file
+        file.write(json_string)
+           
+file_path = "C:/STUDY/GITHUB CODES/open_data/dataset/Germany_bus_states.json"
+network_json=network_by_country('Germany','bus')
+json_result_file(network_json, file_path)
