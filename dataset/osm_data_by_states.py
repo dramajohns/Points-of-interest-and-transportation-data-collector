@@ -13,8 +13,8 @@ def get_states(country_name):
     state_names=[]
     for element in states_data["elements"]:
         if "tags" in element and "name" in element["tags"]:
-            if element["tags"]["name"]!= "Deutschland":
                 state_names.append(element["tags"]["name"])
+    del(state_names[-1])                
     return state_names
 
 # convert the json result into a dict while filtering the local networks
