@@ -147,3 +147,9 @@ def json_result_file (network_json, file_path):
 file_path = "C:/STUDY/GITHUB CODES/open_data/dataset/Netherlands__bus_network_json.json"
 network_json=network_by_country('Netherlands','bus',0.2,20)
 json_result_file(network_json, file_path)
+geopoint=(50.9042654157595, 14.805472036474725)
+bbx=calculate_bounding_box(geopoint, d=1)
+query = overpassQueryBuilder(bbox=bbx, elementType=['relation'], selector='"route"="tram"',includeGeometry=True)# get tram routes
+result = overpass.query(query, timeout=600) 
+json_result_tram=result.toJSON()
+

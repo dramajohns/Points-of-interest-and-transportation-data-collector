@@ -1,20 +1,5 @@
-"""
-Look at README for implementation details. For changing the encoding used
-for url-safe geohashes, edit `urlsafe.ALPHABET`.
-"""
-
-"""
-A module for converting between
-integer <--> urlsafe-string:
-
-Author:
-http://stackoverflow.com/users/64474/miles
-"""
-
 from math import log
 import urlsafe as url
-
-
 BITS = log(len(url.ALPHABET)) / log(2)
 if not BITS.is_integer():
     raise Exception('Alphabet length is not a power of two.')
