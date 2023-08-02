@@ -10,45 +10,53 @@ def sparql_to_url(endpoint, query):
     url = f"{endpoint}{encoded_query}"
     return url
 
+
 API_KEY = "5f163e1d09ba6cd31c058f2cbc909519"
 headers = {
     "Accept": "application/sparql-results+json",
     "x-api-key": API_KEY
 }
-
 endpoint="https://proxy.opendatagermany.io/api/ts/v1/kg/sparql?query="
-query='''
-PREFIX schema: <https://schema.org/>
-PREFIX odta: <https://odta.io/voc/>
-SELECT ?about ?text ?latitude ?longitude ?city ?postalCode ?countryName ?imageURL ?imageLicense ?authorName ?copyrightNotice
-FROM <https://semantify.it/ds/sloejGAwT/>
-WHERE {
-                  ?poi schema:name ?about.
-                  ?poi schema:description ?description.
-                  ?description schema:text ?text.
-                                    
-                  ?poi schema:geo ?geo.
-                  ?geo schema:latitude ?latitude.
-                  ?geo schema:longitude ?longitude.
-                  
-                  ?poi schema:address ?address.
-                  ?address schema:addressLocality ?city.
-                  ?address schema:postalCode ?postalCode.
-                  ?address schema:addressCountry ?addressCountry.
-                  ?addressCountry schema:name ?countryName.
-                  
-                  ?poi schema:image ?image.
-                  ?image schema:contentUrl ?imageURL.
-                  ?image schema:license ?imageLicense.
-                  ?image schema:copyrightNotice ?copyrightNotice.             
-         }
-LIMIT 10
-'''
-response = requests.get(sparql_to_url(endpoint,query), headers=headers)
-print(response.text)
 
-results = response.json()['results']['bindings']
-results[0]
+def query_with_address_region(address_region_name):
+    query='''
+    PREFIX schema: <https://schema.org/>
+    PREFIX odta: <https://odta.io/voc/>
+    SELECT ?about ?text ?latitude ?longitude ?city ?postalCode ?countryName ?imageURL ?imageLicense ?authorName ?copyrightNotice ?addressRegion
+    FROM <https://semantify.it/ds/sloejGAwT/>
+    WHERE {
+                      ?poi schema:name ?about.
+                      ?poi schema:description ?description.
+                      ?description schema:text ?text.
+                                        
+                      ?poi schema:geo ?geo.
+                      ?geo schema:latitude ?latitude.
+                      ?geo schema:longitude ?longitude.
+                      
+                      ?poi schema:address ?address.
+                      ?address schema:addressLocality ?city.
+                      ?address schema:postalCode ?postalCode.
+                      ?address schema:addressRegion ?addressRegion.
+                      ?address schema:addressCountry ?addressCountry.
+                      ?addressCountry schema:name ?countryName.
+                      
+                      ?poi schema:image ?image.
+                      ?image schema:contentUrl ?imageURL.
+                      ?image schema:license ?imageLicense.
+                      ?image schema:copyrightNotice ?copyrightNotice.  
+                      
+                      FILTER  (?addressRegion['value']), "{address_region_name}"
+             }
+    LIMIT 10
+    '''
+    response = requests.get(sparql_to_url(endpoint,query), headers=headers)
+    print(response.text)
+    results = response.json()['results']['bindings']
+    return results
+
+address_region_name = "Bayern"
+results=query_with_address_region(address_region_name)
+
 
 all_poi={}
 for poi in results:
