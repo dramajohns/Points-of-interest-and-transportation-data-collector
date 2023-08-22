@@ -17,7 +17,42 @@ def scrap_data(URL): # get the needed data for the POI link
     # =====================================================
     #     Title
     title = soup1.find("h1", class_="DDPage__header-title").get_text()
-    #print(title)
+    print(title)
+    # =====================================================
+    #     Address
+    try:
+        address= soup2.find("address", class_="DDPageSiderail__address")
+        address_text = address.div.get_text()  # Extract the text content of the <div> element inside the <address>
+        address_lines = [line.strip() for line in address_text.split('\n') if line.strip()] # Clean up address text and split it into lines
+        city=address_lines[-2] # the city is not always available so we try to get it when possible
+        country=address_lines[-1]
+    except IndexError :
+        try:
+            city='N/A' # the city is not always available so we try to get it when possible
+            country=address_lines[-1]
+        except:
+            return(None)
+    # =====================================================
+    #     Coordinates
+    try:
+        coordinates= soup1.find("div", class_="DDPageSiderail__coordinates js-copy-coordinates").get_text().strip() # Extract the COORDINATES content of the <div> element inside the <COORDINATES>
+        coordinates_list = [float(coord) for coord in coordinates.split(',')] # convert the coordinates into a list of float
+        geohash_val = geohash.encode(coordinates_list[0], coordinates_list[1], precision=9) # get the geohash
+    except AttributeError:
+        coordinates_list= "N/A"
+        geohash_val= "N/A" 
+
+    # =====================================================
+    #    Text
+    text = soup1.find(id='place-body').get_text().replace('\n', ' ') # get the text content and format it
+    text = text.strip() # more formating
+    # =====================================================
+    #    Category
+    try :
+        categories = soup2.find("div", class_="item-tags col-xs-12").get_text()
+        category = ';'.join([line.strip() for line in categories.split('\n') if line.strip()]) # Clean up text and split it into seperates tags using ';'
+    except :
+        category='N/A'
     # =====================================================
     #     Rating
     like_html = soup1.find("button", class_="btn-action-like")
@@ -25,31 +60,6 @@ def scrap_data(URL): # get the needed data for the POI link
     visited_html = soup1.find("button", class_="btn-action-been-to")
     visited = visited_html.find_next("div", class_="item-action-count").get_text()
     rating= int(likes)+int(visited)
-    # =====================================================
-    #     Coordinates
-    coordinates= soup1.find("div", class_="DDPageSiderail__coordinates js-copy-coordinates").get_text().strip() # Extract the COORDINATES content of the <div> element inside the <COORDINATES>
-    coordinates_list = [float(coord) for coord in coordinates.split(',')] # convert the coordinates into a list of float
-    geohash_val = geohash.encode(coordinates_list[0], coordinates_list[1], precision=9) # get the geohash
-    # =====================================================
-    #     Address
-    address= soup2.find("address", class_="DDPageSiderail__address")
-    address_text = address.div.get_text()  # Extract the text content of the <div> element inside the <address>
-    address_lines = [line.strip() for line in address_text.split('\n') if line.strip()] # Clean up address text and split it into lines
-    try:
-        city=address_lines[-2] # the city is not always available so we try to get it when possible
-        country=address_lines[-1]
-    except:
-        city='N/A' # the city is not always available so we try to get it when possible
-        country=address_lines[-1]
-    # =====================================================
-    #    Text
-    text = soup1.find(id='place-body').get_text().replace('\n', ' ') # get the text content and format it
-    text = text.strip() # more formating
-    # =====================================================
-    #    Category
-    categories = soup2.find("div", class_="item-tags col-xs-12").get_text()
-    category = ';'.join([line.strip() for line in categories.split('\n') if line.strip()]) # Clean up text and split it into seperates tags using ';'
-    # =====================================================
     #     Images
     
     # Source
@@ -134,49 +144,72 @@ def scrap_poi_links(URL): #get all POI links from a page link
 # ===========================================================
 # MAIN
 # ===========================================================
+file_path = "/Users/paul/Documents/GitHub/open_data/Atlasobscura/atlasobscura_data.json"
+checkpoint_path = "/Users/paul/Documents/GitHub/open_data/Atlasobscura/atlasobscura_checkpoint.json"
 BASE_URL  ='https://www.atlasobscura.com/places?page={}&sort=published_at'
 start_time = time.time() # code run time (optional)
 data_dict={} # create our final dict
 # Start from page 1
 page_number = 1 # INITIATE THE FIRST PAGE TO START FROM            <<====================================
+
 sleeptimer=5 # the sleep timer for when the connection is lost
-while True:
-    try:
-        # Construct the URL for the current page
-        url = BASE_URL.format(page_number)
-        response = requests.get(url)
-        
-        # Parse the HTML content using BeautifulSoup
-        soup = BeautifulSoup(response.content, "html.parser")
-        time.sleep(random.uniform(0.25, .75))
-        # Perform your data extraction
-        poi_list=scrap_poi_links(url) #get POI link list in the page
-        #print("page: ",page_number)
-        for poi_link in poi_list:
-            index=os.path.basename(poi_link) #get index name from link
-            data=scrap_data(poi_link) #get the data from the POI link
-            data_dict[index] = data # add the POI data to the final dict
-            time.sleep(random.uniform(0.25, 0.75)) # random sleep timer to not overload the server
- 
-        print(f"Page {page_number} - Data extracted")
-        
-        # Check if the "Next" button is available
-        next_button = soup.find("span", class_="next") # check for the next button at the end of the page
-        if not next_button : #or page_number ==2:
-            print("Reached the last page. Stopping...") # code will stop when no NEXT button is found / rached last page
-            break
-        elif sleeptimer > 160 :
-            print("Reached 160 sec wait time. Stopping...") # stop the code after 160 sec of no response from the get.request (internet / server)
-            print()
-            break
-        # Move to the next page
-        sleeptimer=5 # restart the wait time to default 
-        page_number += 1
-    except requests.exceptions.RequestException as e  :
-        print (f'ERROR : {e},\n RETRYING IN {sleeptimer}, sec')
-        time.sleep(sleeptimer) # incase of error in the get.request the code will wait after every attempt, the wait time increase on each attempt
-        sleeptimer*=2 # increase wait time after every attempt
-        continue
+checkpoint_interval = 5  # Save data every 5 pages
+try:
+    while True:
+        try:
+            # Construct the URL for the current page
+            url = BASE_URL.format(page_number)
+            response = requests.get(url)
+            
+            # Parse the HTML content using BeautifulSoup
+            soup = BeautifulSoup(response.content, "html.parser")
+            time.sleep(random.uniform(0.25, .75))
+            # Perform your data extraction
+            poi_list=scrap_poi_links(url) #get POI link list in the page
+            #print("page: ",page_number)
+            for poi_link in poi_list:
+                index=os.path.basename(poi_link) #get index name from link
+                data=scrap_data(poi_link) #get the data from the POI link
+                if data ==None : #skip POI if the address is missing
+                        continue
+                data_dict[index] = data # add the POI data to the final dict
+                time.sleep(random.uniform(0.25, 0.75)) # random sleep timer to not overload the server
+    
+            print(f"Page {page_number} - Data extracted")
+            
+            # Check if the "Next" button is available
+            next_button = soup.find("span", class_="next") # check for the next button at the end of the page
+            if not next_button : #or page_number ==2:
+                print("Reached the last page. Stopping...") # code will stop when no NEXT button is found / rached last page
+                break
+            elif sleeptimer > 160 :
+                print("Reached 160 sec wait time. Stopping...") # stop the code after 160 sec of no response from the get.request (internet / server)
+                print()
+                break
+            # Move to the next page
+            sleeptimer=5 # restart the wait time to default 
+            page_number += 1
+        except requests.exceptions.RequestException as e  :
+            print (f'ERROR : {e},\n RETRYING IN {sleeptimer}, sec')
+            time.sleep(sleeptimer) # incase of error in the get.request the code will wait after every attempt, the wait time increase on each attempt
+            sleeptimer*=2 # increase wait time after every attempt
+            continue
+        if page_number % checkpoint_interval == 0:
+            # Save data to file at checkpoints
+            json_string = json.dumps(data_dict, indent=4, separators=(',', ': '), ensure_ascii=False)
+            soup = BeautifulSoup(json_string, 'html.parser')
+            cleaned_json_string = soup.get_text()
+            with open(checkpoint_path, 'w',encoding='utf-8') as file:
+                file.write(cleaned_json_string)
+
+except KeyboardInterrupt:
+    # Save data on keyboard interrupt
+    json_string = json.dumps(data_dict, indent=4, separators=(',', ': '), ensure_ascii=False)
+    soup = BeautifulSoup(json_string, 'html.parser')
+    cleaned_json_string = soup.get_text()
+    with open(checkpoint_path, 'w',encoding='utf-8') as file:
+        file.write(cleaned_json_string)
+    print("Code interrupted. Data saved.")
     
 end_time = time.time() # code run time (optional)
 runtime = end_time - start_time # code run time (optional)
@@ -186,7 +219,6 @@ print(f"Code runtime: {runtime:.6f} seconds. \n reached page: {page_number}") # 
 # =============================================================================
 # Read existing JSON data from the file (if any)
 existing_data = {}
-file_path = "/Users/paul/Documents/GitHub/open_data/Atlasobscura/atlasobscura_test.json"
 try:
     with open(file_path, 'r', encoding='utf-8') as file:
         existing_data = json.load(file)
