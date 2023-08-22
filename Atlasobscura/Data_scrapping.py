@@ -17,7 +17,7 @@ def scrap_data(URL): # get the needed data for the POI link
     # =====================================================
     #     Title
     title = soup1.find("h1", class_="DDPage__header-title").get_text()
-    print(title)
+    #print(title)
     # =====================================================
     #     Rating
     like_html = soup1.find("button", class_="btn-action-like")
@@ -134,13 +134,11 @@ def scrap_poi_links(URL): #get all POI links from a page link
 # ===========================================================
 # MAIN
 # ===========================================================
-URL='https://www.atlasobscura.com/places/fingal-s-cave'
 BASE_URL  ='https://www.atlasobscura.com/places?page={}&sort=published_at'
-# URL2 ='https://www.atlasobscura.com/places/1722-waggonway-project'
 start_time = time.time() # code run time (optional)
 data_dict={} # create our final dict
 # Start from page 1
-page_number = 1424 # INITIATE THE FIRST PAGE TO START FROM            <<====================================
+page_number = 1 # INITIATE THE FIRST PAGE TO START FROM            <<====================================
 sleeptimer=5 # the sleep timer for when the connection is lost
 while True:
     try:
@@ -150,15 +148,15 @@ while True:
         
         # Parse the HTML content using BeautifulSoup
         soup = BeautifulSoup(response.content, "html.parser")
-        time.sleep(random.uniform(1.5, 2.5))
+        time.sleep(random.uniform(0.25, .75))
         # Perform your data extraction
         poi_list=scrap_poi_links(url) #get POI link list in the page
-        print("page: ",page_number)
+        #print("page: ",page_number)
         for poi_link in poi_list:
             index=os.path.basename(poi_link) #get index name from link
             data=scrap_data(poi_link) #get the data from the POI link
             data_dict[index] = data # add the POI data to the final dict
-            time.sleep(random.uniform(0.3, 1)) # random sleep timer to not overload the server
+            time.sleep(random.uniform(0.25, 0.75)) # random sleep timer to not overload the server
  
         print(f"Page {page_number} - Data extracted")
         
@@ -188,7 +186,7 @@ print(f"Code runtime: {runtime:.6f} seconds. \n reached page: {page_number}") # 
 # =============================================================================
 # Read existing JSON data from the file (if any)
 existing_data = {}
-file_path = "C:/STUDY/GITHUB CODES/open_data/dataset/atlasobscura_test.json"
+file_path = "/Users/paul/Documents/GitHub/open_data/Atlasobscura/atlasobscura_test.json"
 try:
     with open(file_path, 'r', encoding='utf-8') as file:
         existing_data = json.load(file)
