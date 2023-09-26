@@ -9,7 +9,53 @@ import re
 # from geopy.geocoders import Nominatim
 import geohash
 import pandas as pd
+
+from io import StringIO
+from html.parser import HTMLParser
 start_time = time.time()
+
+class MLStripper(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.reset()
+        self.strict = False
+        self.convert_charrefs= True
+        self.text = StringIO()
+    def handle_data(self, d):
+        self.text.write(d)
+    def get_data(self):
+        return self.text.getvalue()
+
+def strip_tags(html):
+    s = MLStripper()
+    s.feed(html)
+    return s.get_data()
+
+def json_result_file(all_poi, file_path):
+    geojson_data = {
+        "type": "FeatureCollection",
+        "features": []
+    }
+    # Convert each network line to a GeoJSON Feature and add it to the FeatureCollection
+    for _ ,network_line in all_poi.items():
+        feature = {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",  # Assuming your data represents lines
+                "coordinates": network_line["point"]["geopoint"]
+            },
+            "properties": { 
+                'title':network_line['title']["de"]+'\n'+ network_line['title']["en"],
+                'text':strip_tags(network_line["text"]["de"]+'\n'+ network_line['text']["en"]),
+                'category':network_line["category"]
+            }
+        }   
+        geojson_data["features"].append(feature)
+    json_string = json.dumps(geojson_data, indent=4, separators=(',', ': '), ensure_ascii=False)
+    # Open the file in write mode
+    with open(file_path, 'w', encoding='utf-8') as file:
+        # Write the cleaned JSON string to the file
+        file.write(json_string)
 
 def sparql_to_url(endpoint, query):
     # Encode the query and endpoint as URL-safe strings
@@ -18,24 +64,10 @@ def sparql_to_url(endpoint, query):
     url = f"{endpoint}{encoded_query}"
     return url
 
-# def get_state_by_zipcode(zipcode) :
-#     # Using Nominatim Api
-#     geolocator = Nominatim(user_agent="geoapiExercises")
-
-#     # Using geocode()
-#     location = geolocator.geocode(zipcode)
-#     output=location.address
-#     # Splitting the output by commas and extracting the state
-#     state = output.split(',')[0]
-#     return (state)
-
-
 csv = pd.read_csv('C:/STUDY/GITHUB CODES/open_data/dataset/postalcode_germany.csv')
 def get_state_by_zipcode(zipcode, df=csv) :
     try :    
-        # Load the CSV data into a DataFrame
-        
-        
+        # Load the CSV data into a DataFrame        
         # Filter the DataFrame to include only the rows with the specified postal code
         filtered_df = df[df['plz']==zipcode]
         if filtered_df.empty:
@@ -44,21 +76,18 @@ def get_state_by_zipcode(zipcode, df=csv) :
         for index, row in filtered_df.iterrows():
             city = row['city']
             county = row['county']
-            state = row['state']
-            
+            state = row['state']          
     except Exception:
         city = '??'
         county = '??'
-        state = '??'
-        
+        state = '??'    
     return(city, county, state)
 
 def merge_lists_of_dicts(list1, list2, key):
     merged_dicts = {d[key]['value']: d for d in list1}
     for d in list2:
         if d[key]['value'] not in merged_dicts:
-            merged_dicts[d[key]['value']] = d
-    
+            merged_dicts[d[key]['value']] = d   
     return list(merged_dicts.values())
 
 API_KEY = "5f163e1d09ba6cd31c058f2cbc909519"
@@ -67,7 +96,6 @@ headers = {
     "x-api-key": API_KEY
 }
 endpoint="https://proxy.opendatagermany.io/api/ts/v1/kg/sparql?query="
-
 LocalBusiness_Prefix= '<https://semantify.it/ds/uGBhB9lBI/>'
 PointOfInterest_Prefix= '<https://semantify.it/ds/sloejGAwT/>'
 def query_all_tags():
@@ -77,12 +105,10 @@ def query_all_tags():
     SELECT DISTINCT ?poi (SAMPLE(?about) AS ?name) (SAMPLE(?Description) AS ?info) (SAMPLE(?identifier) AS ?ID) (SAMPLE(?postalCode) AS ?ZIPcode) (SAMPLE(?latitude) AS ?LAT) (SAMPLE(?longitude) AS ?LON) (SAMPLE(?imageURL) AS ?ImgLink) (SAMPLE(?imageLicense) AS ?ImgLicense) (SAMPLE(?copyrightNotice) AS ?CopyRight)
     FROM <https://semantify.it/ds/uGBhB9lBI/>
     WHERE {
-
                       ?poi schema:name ?about.
                       ?poi schema:description ?description.
                       ?description schema:text ?Description.
                       ?poi schema:identifier ?identifier.
- 
 
                       ?poi schema:geo ?geo.
                       ?geo schema:latitude ?latitude.
@@ -97,10 +123,8 @@ def query_all_tags():
                       ?image schema:contentUrl ?imageURL.
                       ?image schema:license ?imageLicense.
                       ?image schema:copyrightNotice ?copyrightNotice.
-                                 
        }
     GROUP BY ?poi
-
     '''
     response = requests.get(sparql_to_url(endpoint,query), headers=headers)
     results = response.json()['results']['bindings']
@@ -112,111 +136,94 @@ def query_basic_tags():
     SELECT DISTINCT ?poi (SAMPLE(?about) AS ?name) (SAMPLE(?Description) AS ?info) (SAMPLE(?identifier) AS ?ID) (SAMPLE(?latitude) AS ?LAT) (SAMPLE(?longitude) AS ?LON) 
     FROM <https://semantify.it/ds/uGBhB9lBI/>
     WHERE {
-
                       ?poi schema:name ?about.
                       ?poi schema:description ?description.
                       ?description schema:text ?Description.
                       ?poi schema:identifier ?identifier.
  
-
                       ?poi schema:geo ?geo.
                       ?geo schema:latitude ?latitude.
                       ?geo schema:longitude ?longitude.
-                                 
        }
     GROUP BY ?poi
-
     '''
     response = requests.get(sparql_to_url(endpoint,query), headers=headers)
     results = response.json()['results']['bindings']
     return results, response.json()
 
-results, response_all_tags =query_all_tags()
-results_basic_tags, response_basic_tags =query_basic_tags()
-
-merged_results = merge_lists_of_dicts(results, results_basic_tags, "ID")
-
-all_poi={}
-for poi in merged_results:
-    poi_dict={'category':'','address':{'city':'','county':'','state':'', 'country':''},'image':{'artist':'', 'licence':'', 'url':''},'point':{'geohash':'', 'geopoint':'', 'rank':''},'text':{'de':'', 'en':'', 'timestamp':''},'title':{'de':'', 'en':''}, 'view_count':{'de':'', 'en':''}, 'word_count':{'de':'', 'en':''}}
-    Id=poi['ID']["value"][8:]
-    try:
-        zipcode_numeric = re.sub(r'\D', '', poi['ZIPcode']['value'])
-        city, county, state = get_state_by_zipcode(int(zipcode_numeric))
-    except :
-        city, county, state= 'N/A', 'N/A', 'N/A'
-    
-    text_data=poi['info']
-    try:
-        imageURL=poi['ImgLink']['value']
-        imagelicense=poi['ImgLicense']['value']
-        copyrightNotice=poi['CopyRight']['value']
-    except KeyError:
-        copyrightNotice= 'N/A'
-        imageURL= 'N/A'
-        imagelicense= 'N/A'
-    geopoint=[poi['LAT']['value'], poi['LON']['value']]
-    title_data=poi['name']
-    try:
-        geohash_val = geohash.encode(float(poi['LAT']['value']), float(poi['LON']['value']), precision=9)
-    except Exception :
-        geohash_val='N/A'
-    # view_count_data=poi['view_count']
-    # word_count_data=poi['word_count']
-    
-    ####### TEXT #######
-    try:
-        if text_data['xml:lang']=='de':
-            poi_dict['text']['de']=text_data['value'].replace('\n', ' ').replace('\t', ' ').replace('\"', ' ')
-        elif text_data['xml:lang']=='en':
-            poi_dict['text']['en']=text_data['value'].replace('\n', ' ').replace('\t', ' ').replace('\"', ' ')
-    except KeyError: 
-        poi_dict['text']['de']=text_data.replace('\n', ' ').replace('\t', ' ').replace('\"', ' ')
-    ####### ADDRESS #######
-    
-    poi_dict['address']['country']="DE"
-    poi_dict['address']['county']=county
-    poi_dict['address']['state']=state
-    poi_dict['address']['city']=city
-    
-    ####### IMAGE #######
-
-    poi_dict['image']['artist']=copyrightNotice
-    poi_dict['image']['licence']=imagelicense
-    poi_dict['image']['url']=imageURL
-    
-    ####### TITLE #######
-    try :
-        if title_data['xml:lang']=='de':
-            poi_dict['title']['de']=title_data['value'].replace('\n', ' ').replace('\t', ' ').replace('\"', ' ')
-        elif title_data['xml:lang']=='en':
-            poi_dict['title']['en']=title_data['value'].replace('\n', ' ').replace('\t', ' ').replace('\"', ' ')
-    except KeyError:        
-        poi_dict['title']['de']=title_data.replace('\n', ' ').replace('\t', ' ').replace('\"', ' ')
+def main():
+    results, response_all_tags =query_all_tags()
+    results_basic_tags, response_basic_tags =query_basic_tags()
+    merged_results = merge_lists_of_dicts(results, results_basic_tags, "ID") 
+    all_poi={}
+    for poi in merged_results:
+        poi_dict={'category':'','address':{'city':'','county':'','state':'', 'country':''},'image':{'artist':'', 'licence':'', 'url':''},'point':{'geohash':'', 'geopoint':'', 'rank':''},'text':{'de':'', 'en':'', 'timestamp':''},'title':{'de':'', 'en':''}, 'view_count':{'de':'', 'en':''}, 'word_count':{'de':'', 'en':''}}
+        Id=poi['ID']["value"][8:]
+        try:
+            zipcode_numeric = re.sub(r'\D', '', poi['ZIPcode']['value'])
+            city, county, state = get_state_by_zipcode(int(zipcode_numeric))
+        except :
+            city, county, state= 'N/A', 'N/A', 'N/A'       
+        text_data=poi['info']
+        try:
+            imageURL=poi['ImgLink']['value']
+            imagelicense=poi['ImgLicense']['value']
+            copyrightNotice=poi['CopyRight']['value']
+        except KeyError:
+            copyrightNotice= 'N/A'
+            imageURL= 'N/A'
+            imagelicense= 'N/A'
+        geopoint=[round(float(poi['LON']['value']),5), round(float(poi['LAT']['value']),5)]
+        title_data=poi['name']
+        try:
+            geohash_val = geohash.encode(float(poi['LAT']['value']), float(poi['LON']['value']), precision=9)
+        except Exception :
+            geohash_val='N/A'
+        # view_count_data=poi['view_count']
+        # word_count_data=poi['word_count']       
+        ####### TEXT #######
+        try:
+            if text_data['xml:lang']=='de':
+                poi_dict['text']['de']=text_data['value'].replace('\n', ' ').replace('\t', ' ').replace('\"', ' ')
+            elif text_data['xml:lang']=='en':
+                poi_dict['text']['en']=text_data['value'].replace('\n', ' ').replace('\t', ' ').replace('\"', ' ')
+        except KeyError: 
+            poi_dict['text']['de']=text_data.replace('\n', ' ').replace('\t', ' ').replace('\"', ' ')
+        ####### ADDRESS #######      
+        poi_dict['address']['country']="DE"
+        poi_dict['address']['county']=county
+        poi_dict['address']['state']=state
+        poi_dict['address']['city']=city        
+        ####### IMAGE #######
+        poi_dict['image']['artist']=copyrightNotice
+        poi_dict['image']['licence']=imagelicense
+        poi_dict['image']['url']=imageURL    
+        ####### TITLE #######
+        try :
+            if title_data['xml:lang']=='de':
+                poi_dict['title']['de']=title_data['value'].replace('\n', ' ').replace('\t', ' ').replace('\"', ' ')
+            elif title_data['xml:lang']=='en':
+                poi_dict['title']['en']=title_data['value'].replace('\n', ' ').replace('\t', ' ').replace('\"', ' ')
+        except KeyError:        
+            poi_dict['title']['de']=title_data.replace('\n', ' ').replace('\t', ' ').replace('\"', ' ')     
+        ####### point #######
+        poi_dict['point']['geopoint']=geopoint
+        poi_dict['point']['geohash']=geohash_val    
+    ##########################################
+        # Add the poi_dict to the all_poi dictionary with title as the key
+        all_poi[Id] = poi_dict
+    print(poi_dict)   
+    end_time = time.time()
+    runtime = end_time - start_time
+    print(f"Code runtime: {runtime:.6f} seconds")
+    # Create a GeoJSON FeatureCollection
+    file_path = "C:/STUDY/GITHUB CODES/open_data/dataset/poi_opendata_all.json"
+    json_result_file(all_poi, file_path)
         
-    ####### point #######
-    poi_dict['point']['geopoint']=geopoint
-    poi_dict['point']['geohash']=geohash_val
- 
-##########################################
-    # Add the poi_dict to the all_poi dictionary with title as the key
-    all_poi[Id] = poi_dict
-print(poi_dict)
+if __name__ == "__main__":
+    main()
 
-end_time = time.time()
-runtime = end_time - start_time
-print(f"Code runtime: {runtime:.6f} seconds")
 
-json_string = json.dumps(all_poi, indent=4, separators=(',', ': '), ensure_ascii=False)
-
-# Remove HTML tags and special characters from the JSON string
-soup = BeautifulSoup(json_string, 'html.parser')
-cleaned_json_string = soup.get_text()
-
-file_path = "C:/STUDY/GITHUB CODES/open_data/dataset/poi_opendata_all.json"
-
-# Open the file in write mode
-with open(file_path, 'w', encoding='utf-8') as file:
-    # Write the cleaned JSON string to the file
-    file.write(cleaned_json_string)
-
+    # # Remove HTML tags and special characters from the JSON string
+    # soup = BeautifulSoup(json_string, 'html.parser')
+    # cleaned_json_string = soup.get_text()
