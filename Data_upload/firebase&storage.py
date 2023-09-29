@@ -56,7 +56,7 @@ def main() :
                 'uploader' :'UM',
                 'lastchange': firestore.SERVER_TIMESTAMP,
                 "firstupload":firestore.SERVER_TIMESTAMP,
-                'keywords':[clean_filename(file).split(' ')[0],clean_filename(file).split(' ')[1],clean_filename(file).split(' ')[2]],
+                'keywords':[keyword for segment in clean_filename(file).split() for keyword in segment.split('-')],
                 'org': 'UM',
                 'orgviewer':['all'],
                 'price': 0,
