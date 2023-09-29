@@ -15,7 +15,7 @@ firebase_admin.initialize_app(cred, {
 })
 
 def clean_filename(filename):
-    return filename.replace("_", " ").replace(".json", "")
+    return filename.replace(" ", "-").replace("_", " ").replace(".json", "")
 def clean_description(filename):
     name=clean_filename(filename).split(' ')
     try :
