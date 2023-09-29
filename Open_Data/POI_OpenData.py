@@ -31,7 +31,15 @@ def strip_tags(html):
     s.feed(html)
     return s.get_data()
 
-def json_result_file(all_poi, file_path):
+def json_result_files(all_poi, json_path,geojson_path):
+    # create a JSON in firebase format
+    json_string = json.dumps(all_poi, indent=0, separators=(',', ': '), ensure_ascii=False)
+    # Open the file in write mode
+    with open(geojson_path, 'w', encoding='utf-8') as file:
+        # Write the cleaned JSON string to the file
+        file.write(json_string)
+
+    # Create a GeoJSON FeatureCollection
     geojson_data = {
         "type": "FeatureCollection",
         "features": []
@@ -51,9 +59,9 @@ def json_result_file(all_poi, file_path):
             }
         }   
         geojson_data["features"].append(feature)
-    json_string = json.dumps(geojson_data, indent=4, separators=(',', ': '), ensure_ascii=False)
+    json_string = json.dumps(geojson_data, indent=0, separators=(',', ': '), ensure_ascii=False)
     # Open the file in write mode
-    with open(file_path, 'w', encoding='utf-8') as file:
+    with open(json_path, 'w', encoding='utf-8') as file:
         # Write the cleaned JSON string to the file
         file.write(json_string)
 
@@ -218,12 +226,8 @@ def main():
     print(f"Code runtime: {runtime:.6f} seconds")
     # Create a GeoJSON FeatureCollection
     file_path = "C:/STUDY/GITHUB CODES/open_data/dataset/poi_opendata_all.json"
-    json_result_file(all_poi, file_path)
+    geojson_path = "C:/STUDY/GITHUB CODES/open_data/dataset/poi_opendata_all_geojson.json"      
+    json_result_files(all_poi, file_path,geojson_path)
         
 if __name__ == "__main__":
     main()
-
-
-    # # Remove HTML tags and special characters from the JSON string
-    # soup = BeautifulSoup(json_string, 'html.parser')
-    # cleaned_json_string = soup.get_text()

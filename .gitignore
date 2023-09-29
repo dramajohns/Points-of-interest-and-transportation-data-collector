@@ -1,0 +1,16 @@
+
+dataset/atlasobscura_checkpoint.json
+cache/overpass-bd8bc1a0ecdf87ab4b6cc019fc662f7fdab3f02c
+cache/overpass-782a7fca531fb443dcc2e1a054c3e81823e927ce
+cache/overpass-5fb11cc10dd1874fca79619b39279e8a87681ce0
+cache/overpass-3e2dca0cf22cd13f467ac653624b079705645ba3
+cache/nominatim-a52f2be6b641cf7c301950fdad3a0e784f0a48fb
+cache/nominatim-1e909d688b347fc65dab2cd60124c4299861cd66
+*.json
+*.pbf
+*.pbix
+*.txt
+*.csv
+*.pbix
+*.pbix
+*.pyc

@@ -124,7 +124,7 @@ def scrap_data(URL): # get the needed data for the POI link
             }
     return data_dict
 
-def scrap_poi_links(URL): #get all POI links from a page link
+def scrap_poi_links(URL): #get all POI links from a page link 
     page =requests.get(URL)
     soup1=BeautifulSoup(page.text, 'html')
     headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36 OPR/100.0.0.0","Accept-Encoding":"gzip, deflate", "Accept":"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "DNT":"1","Connection":"close", "Upgrade-Insecure-Requests":"1"}
@@ -144,13 +144,14 @@ def scrap_poi_links(URL): #get all POI links from a page link
 # ===========================================================
 # MAIN
 # ===========================================================
+geojson_path = "/Users/paul/Documents/GitHub/open_data/Atlasobscura/atlasobscura_geojson.json"
 file_path = "/Users/paul/Documents/GitHub/open_data/Atlasobscura/atlasobscura_data.json"
 checkpoint_path = "/Users/paul/Documents/GitHub/open_data/Atlasobscura/atlasobscura_checkpoint.json"
 BASE_URL  ='https://www.atlasobscura.com/places?page={}&sort=published_at'
 start_time = time.time() # code run time (optional)
 data_dict={} # create our final dict
 # Start from page 1
-page_number = 1 # INITIATE THE FIRST PAGE TO START FROM            <<====================================
+page_number = 1 #CHANGE HERE TO START FROM A SPECIFIC PAGE, FIRST TIME MUST BE 1. AFTER THAT SHOULD BE (LAST PAGE - 20) AND RUN THE CODE EVERY FEW WEEKS
 
 sleeptimer=5 # the sleep timer for when the connection is lost
 checkpoint_interval = 5  # Save data every 5 pages
@@ -230,14 +231,48 @@ except FileNotFoundError:
 # Merge the new data with the existing data
 existing_data.update(data_dict)
 
-# Convert merged data to JSON
-json_string = json.dumps(existing_data, indent=4, separators=(',', ': '), ensure_ascii=False)
+def create_json(dict_data, file_path): #dict to json
+    # Convert merged data to JSON
+    json_string = json.dumps(dict_data, indent=0, separators=(',', ': '), ensure_ascii=False)
 
-# Remove HTML tags and special characters from the JSON string
-soup = BeautifulSoup(json_string, 'html.parser')
-cleaned_json_string = soup.get_text()
+    # Remove HTML tags and special characters from the JSON string
+    soup = BeautifulSoup(json_string, 'html.parser')
+    cleaned_json_string = soup.get_text()
 
-# Open the file in write mode
-with open(file_path, 'w', encoding='utf-8') as file:
-    # Write the cleaned JSON string to the file
-    file.write(cleaned_json_string)
+    # Open the file in write mode
+    with open(file_path, 'w', encoding='utf-8') as file:
+        # Write the cleaned JSON string to the file
+        file.write(cleaned_json_string)
+
+create_json(existing_data, file_path)# Write the merged data to a JSON file in firebase format
+
+# =============================================================================
+# Create a GeoJSON file for kepler
+def create_geojson(dict_data, geojson_path): #dict to geojson
+    # Create a GeoJSON FeatureCollection
+    geojson_data = {
+        "type": "FeatureCollection",
+        "features": []
+    }
+    # Convert each network line to a GeoJSON Feature and add it to the FeatureCollection
+    for _ ,network_line in dict_data.items():
+        coordinates=[network_line["point"]["geopoint"][1]] + [network_line["point"]["geopoint"][0]]
+        feature = {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",  # Assuming your data represents lines
+                "coordinates": coordinates
+            },
+            "properties": {
+                'text': network_line['text']["de"]+'\n'+ network_line['text']["en"],
+                'geohash':network_line["point"]["geohash"],
+                'title':network_line['title']["de"]+'\n'+ network_line['title']["en"],
+                'category':network_line["category"],
+                'view_count': str(network_line['view_count']["de"])+'\n'+ str(network_line['view_count']["en"]),
+                'word_count': str(network_line['word_count']["de"])+'\n'+ str(network_line['word_count']["en"])
+            }
+        }        
+        geojson_data["features"].append(feature)
+        create_json(geojson_data, geojson_path)# Write the merged data to a JSON file
+
+create_geojson(existing_data, geojson_path)# Write the merged data to a JSON file in geojson format

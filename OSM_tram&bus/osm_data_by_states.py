@@ -44,13 +44,7 @@ def create_geojson(state_network):
             },
             "properties": network_line["tags"]
         }
-        # # Add station stops as a MultiPoint geometry
-        # stops = network_line["members"]["stop"]
-        # if stops:
-        #     feature["geometry"]["stop"] = {
-        #         "type": "Polygon",
-        #         "coordinates": stops
-        #     }
+
         geojson_data["features"].append(feature)
     return geojson_data
        
@@ -173,20 +167,3 @@ def main() :
 if __name__ == "__main__":
     main()
     
-# country='Austria'
-# network_type="bus"
-# # # 5!=4
-# # # 2.07 MB (2,172,129 bytes)
-# # # 'haha' != 'asdasd'
-# # [13.80766,47.9168],[13.8194,47.92207],[13.81933,47.92238]
-# # 8636191
-# # 1991686
-# # Straßenbahn Gmunden 161: Hauptbahnhof => Engelhof
-
-# # json_result_file(UNFILTERED_DATA,"C:/STUDY/GITHUB CODES/open_data/dataset/test/Austia_tram_states_inversed_UNFILTERED.json" )
-
-# # Specify the input and output file paths
-# input_file_path = 'C:/STUDY/GITHUB CODES/open_data/dataset/test/Austia_bus_states_inversed.json'
-# file_path ='C:/STUDY/GITHUB CODES/open_data/dataset/test/Austria_bus_states_polyline_LINESTRING.json'
-# # Call the function to recreate the compact JSON file
-

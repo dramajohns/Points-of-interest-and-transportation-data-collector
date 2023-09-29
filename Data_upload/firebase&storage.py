@@ -27,10 +27,10 @@ def main() :
     bucket_name = 'analyticsplatform-392414.appspot.com'
     db = firestore.client()
     bucket = storage.bucket(bucket_name)
-    collection_name = "files_test"
+    collection_name = "files"
     file_collection = db.collection(collection_name)
     # =============================================================================
-    local_folder_path = "C:/STUDY/GITHUB CODES/open_data/dataset/data by state/Austria" # change to local data path 
+    local_folder_path = "C:/STUDY/GITHUB CODES/open_data/dataset/data by state/Netherlands" # change to local data path 
     # =============================================================================
     destination_folder_path = "transport/"
     user_id = 'transport'
@@ -54,7 +54,13 @@ def main() :
                 "size": blob.size,
                 'url': f'gs://{bucket_name}/{user_id}/{file}',
                 'uploader' :'UM',
-                'lastchange': firestore.SERVER_TIMESTAMP
+                'lastchange': firestore.SERVER_TIMESTAMP,
+                "firstupload":firestore.SERVER_TIMESTAMP,
+                'keywords':[clean_filename(file).split(' ')[0],clean_filename(file).split(' ')[1],clean_filename(file).split(' ')[2]],
+                'org': 'UM',
+                'orgviewer':['all'],
+                'price': 0,
+                'filetype': 'JSON'
                 # Add more fields as needed
             }
             # Add a file to Firestore
