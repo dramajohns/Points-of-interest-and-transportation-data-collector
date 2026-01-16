@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+"""
+OpenData Germany POI Scraper
+
+Queries OpenData Germany SPARQL endpoint for Points of Interest data
+and exports to JSON/GeoJSON formats.
+"""
+import os
+from pathlib import Path
+from io import StringIO
+from html.parser import HTMLParser
 
 from bs4 import BeautifulSoup
 import time
@@ -6,12 +16,12 @@ import json
 import requests
 import urllib.parse
 import re
-# from geopy.geocoders import Nominatim
 import geohash
 import pandas as pd
 
-from io import StringIO
-from html.parser import HTMLParser
+# Get the project root directory
+PROJECT_ROOT = Path(__file__).parent.parent
+
 start_time = time.time()
 
 class MLStripper(HTMLParser):
@@ -72,7 +82,9 @@ def sparql_to_url(endpoint, query):
     url = f"{endpoint}{encoded_query}"
     return url
 
-csv = pd.read_csv('C:/STUDY/GITHUB CODES/open_data/dataset/postalcode_germany.csv')
+# Load postal code data
+_postalcode_csv_path = PROJECT_ROOT / 'dataset' / 'postalcode_germany.csv'
+csv = pd.read_csv(_postalcode_csv_path) if _postalcode_csv_path.exists() else pd.DataFrame()
 def get_state_by_zipcode(zipcode, df=csv) :
     try :    
         # Load the CSV data into a DataFrame        
@@ -98,7 +110,10 @@ def merge_lists_of_dicts(list1, list2, key):
             merged_dicts[d[key]['value']] = d   
     return list(merged_dicts.values())
 
-API_KEY = "5f163e1d09ba6cd31c058f2cbc909519"
+# API configuration - use environment variable for security
+API_KEY = os.environ.get("OPENDATA_GERMANY_API_KEY", "")
+if not API_KEY:
+    print("Warning: OPENDATA_GERMANY_API_KEY environment variable not set")
 headers = {
     "Accept": "application/sparql-results+json",
     "x-api-key": API_KEY
@@ -170,8 +185,8 @@ def main():
         try:
             zipcode_numeric = re.sub(r'\D', '', poi['ZIPcode']['value'])
             city, county, state = get_state_by_zipcode(int(zipcode_numeric))
-        except :
-            city, county, state= 'N/A', 'N/A', 'N/A'       
+        except (KeyError, ValueError, TypeError):
+            city, county, state = 'N/A', 'N/A', 'N/A'       
         text_data=poi['info']
         try:
             imageURL=poi['ImgLink']['value']
@@ -185,8 +200,8 @@ def main():
         title_data=poi['name']
         try:
             geohash_val = geohash.encode(float(poi['LAT']['value']), float(poi['LON']['value']), precision=9)
-        except Exception :
-            geohash_val='N/A'
+        except (KeyError, ValueError, TypeError):
+            geohash_val = 'N/A'
         # view_count_data=poi['view_count']
         # word_count_data=poi['word_count']       
         ####### TEXT #######
@@ -224,10 +239,12 @@ def main():
     end_time = time.time()
     runtime = end_time - start_time
     print(f"Code runtime: {runtime:.6f} seconds")
-    # Create a GeoJSON FeatureCollection
-    file_path = "C:/STUDY/GITHUB CODES/open_data/dataset/poi_opendata_all.json"
-    geojson_path = "C:/STUDY/GITHUB CODES/open_data/dataset/poi_opendata_all_geojson.json"      
-    json_result_files(all_poi, file_path,geojson_path)
+    # Create output files using relative paths
+    output_dir = PROJECT_ROOT / 'dataset'
+    output_dir.mkdir(exist_ok=True)
+    file_path = output_dir / 'poi_opendata_all.json'
+    geojson_path = output_dir / 'poi_opendata_all_geojson.json'
+    json_result_files(all_poi, str(file_path), str(geojson_path))
         
 if __name__ == "__main__":
     main()

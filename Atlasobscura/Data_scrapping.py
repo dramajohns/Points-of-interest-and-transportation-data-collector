@@ -1,11 +1,22 @@
+# -*- coding: utf-8 -*-
+"""
+Atlas Obscura Web Scraper
+
+Scrapes Points of Interest data from Atlas Obscura website
+and exports to JSON/GeoJSON formats.
+"""
+import json
+import os
+import random
+import time
+from pathlib import Path
+
 from bs4 import BeautifulSoup
 import requests
-# from selenium import webdriver
-import time
-import json
-import random
 import geohash
-import os
+
+# Get the project root directory
+PROJECT_ROOT = Path(__file__).parent.parent
 
 def scrap_data(URL): # get the needed data for the POI link
     page =requests.get(URL)
@@ -26,12 +37,12 @@ def scrap_data(URL): # get the needed data for the POI link
         address_lines = [line.strip() for line in address_text.split('\n') if line.strip()] # Clean up address text and split it into lines
         city=address_lines[-2] # the city is not always available so we try to get it when possible
         country=address_lines[-1]
-    except IndexError :
+    except IndexError:
         try:
-            city='N/A' # the city is not always available so we try to get it when possible
-            country=address_lines[-1]
-        except:
-            return(None)
+            city = 'N/A'
+            country = address_lines[-1]
+        except (IndexError, NameError):
+            return None
     # =====================================================
     #     Coordinates
     try:
@@ -48,11 +59,11 @@ def scrap_data(URL): # get the needed data for the POI link
     text = text.strip() # more formating
     # =====================================================
     #    Category
-    try :
+    try:
         categories = soup2.find("div", class_="item-tags col-xs-12").get_text()
-        category = ';'.join([line.strip() for line in categories.split('\n') if line.strip()]) # Clean up text and split it into seperates tags using ';'
-    except :
-        category='N/A'
+        category = ';'.join([line.strip() for line in categories.split('\n') if line.strip()])
+    except (AttributeError, TypeError):
+        category = 'N/A'
     # =====================================================
     #     Rating
     like_html = soup1.find("button", class_="btn-action-like")
@@ -144,9 +155,13 @@ def scrap_poi_links(URL): #get all POI links from a page link
 # ===========================================================
 # MAIN
 # ===========================================================
-geojson_path = "/Users/paul/Documents/GitHub/open_data/Atlasobscura/atlasobscura_geojson.json"
-file_path = "/Users/paul/Documents/GitHub/open_data/Atlasobscura/atlasobscura_data.json"
-checkpoint_path = "/Users/paul/Documents/GitHub/open_data/Atlasobscura/atlasobscura_checkpoint.json"
+# Output paths using project-relative paths
+output_dir = PROJECT_ROOT / "dataset"
+output_dir.mkdir(exist_ok=True)
+
+geojson_path = str(output_dir / "atlasobscura_geojson.json")
+file_path = str(output_dir / "atlasobscura_data.json")
+checkpoint_path = str(output_dir / "atlasobscura_checkpoint.json")
 BASE_URL  ='https://www.atlasobscura.com/places?page={}&sort=published_at'
 start_time = time.time() # code run time (optional)
 data_dict={} # create our final dict

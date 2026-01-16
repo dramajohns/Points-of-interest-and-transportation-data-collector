@@ -1,6 +1,8 @@
+import os
 import requests
-# Define the query parameters
-API_KEY="5f163e1d09ba6cd31c058f2cbc909519"
+
+# Define the query parameters - use environment variable for security
+API_KEY = os.environ.get("OPENDATA_GERMANY_API_KEY", "")
 url = "https://proxy.opendatagermany.io/api/ts/v1/kg/things"
 headers = {
     "accept": "application/json",

@@ -1,25 +1,34 @@
 # -*- coding: utf-8 -*-
 """
-Created on Mon Aug 28 21:32:54 2023
+POI Category Classification Model
+
+Multi-label text classification using LSTM to predict POI categories
+based on titles and descriptions.
 
 @author: fedib
 """
-import re
 import json
+import re
+from pathlib import Path
+
 import pandas as pd
-from sklearn.preprocessing import MultiLabelBinarizer
-from sklearn.model_selection import train_test_split
-from sklearn.feature_extraction.text import TfidfVectorizer
-from keras.models import Sequential
-from keras.layers import Embedding, LSTM, Dense
 import tensorflow as tf
+from keras.layers import Dense, Embedding, LSTM
+from keras.models import Sequential
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import MultiLabelBinarizer
+
+# Get the project root directory
+PROJECT_ROOT = Path(__file__).parent
 
 # Open the JSON file for reading
 
 # =============================================================================
 # importing data
 # =============================================================================
-with open('C:/STUDY/GITHUB CODES/open_data/dataset/atlasobscura_data.json', 'r',encoding='utf-8') as json_file:
+data_path = PROJECT_ROOT / 'dataset' / 'atlasobscura_data.json'
+with open(data_path, 'r', encoding='utf-8') as json_file:
     data = json.load(json_file)
     
 columns = ['poi_title', 'poi_description', 'poi_rating', 'poi_categories']
@@ -36,9 +45,10 @@ for idx, content in data.items() :
     new_row_df = pd.DataFrame(data_dict)
     df = pd.concat([df, new_row_df], ignore_index=True)
     
-df.to_csv('C:/STUDY/GITHUB CODES/open_data/dataset/atlasobscura.csv', index=False)
+csv_path = PROJECT_ROOT / 'dataset' / 'atlasobscura.csv'
+df.to_csv(csv_path, index=False)
 
-dataframe = pd.read_csv('C:/STUDY/GITHUB CODES/open_data/dataset/atlasobscura.csv')
+dataframe = pd.read_csv(csv_path)
 print(dataframe.head())
 # =============================================================================
 # data cleaning

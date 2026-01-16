@@ -1,17 +1,39 @@
 # -*- coding: utf-8 -*-
 """
-Created on Wed Sep 13 23:21:27 2023
+Firebase Storage Upload Utility
+
+Uploads JSON files to Firebase Storage and creates Firestore metadata entries.
 
 @author: fedib
 """
 import os
+from pathlib import Path
+
 import firebase_admin
 from firebase_admin import credentials, firestore, storage
-# from google.cloud import storage as google_storage 
-cred = credentials.Certificate("C:/STUDY/GITHUB CODES/open_data/analyticsplatform-392414-e84ecbe78c14.json")
 
+# Get the project root directory
+PROJECT_ROOT = Path(__file__).parent.parent
+
+# Firebase configuration from environment variables
+FIREBASE_CREDS_PATH = os.environ.get(
+    "FIREBASE_CREDENTIALS_PATH",
+    str(PROJECT_ROOT / "firebase-credentials.json")
+)
+FIREBASE_STORAGE_BUCKET = os.environ.get(
+    "FIREBASE_STORAGE_BUCKET",
+    "analyticsplatform-392414.appspot.com"
+)
+
+if not Path(FIREBASE_CREDS_PATH).exists():
+    raise FileNotFoundError(
+        f"Firebase credentials file not found at: {FIREBASE_CREDS_PATH}\n"
+        "Set FIREBASE_CREDENTIALS_PATH environment variable or place the file in the project root."
+    )
+
+cred = credentials.Certificate(FIREBASE_CREDS_PATH)
 firebase_admin.initialize_app(cred, {
-    'storageBucket': 'analyticsplatform-392414.appspot.com'
+    'storageBucket': FIREBASE_STORAGE_BUCKET
 })
 
 def clean_filename(filename):
@@ -22,16 +44,18 @@ def clean_description(filename):
         return f'All {name[2]} lines in the state of {name[1]}, {name[0]}.'
     except IndexError:
         return ""
-def main() :
-    # storage_app = firebase_admin.initialize_app(cred)
-    bucket_name = 'analyticsplatform-392414.appspot.com'
+def main():
     db = firestore.client()
-    bucket = storage.bucket(bucket_name)
+    bucket = storage.bucket(FIREBASE_STORAGE_BUCKET)
     collection_name = "files"
     file_collection = db.collection(collection_name)
-    # =============================================================================
-    local_folder_path = "C:/STUDY/GITHUB CODES/open_data/dataset/data by state/Netherlands" # change to local data path 
-    # =============================================================================
+
+    # Local folder path - change this to your data directory
+    # Can also be set via LOCAL_DATA_PATH environment variable
+    local_folder_path = os.environ.get(
+        "LOCAL_DATA_PATH",
+        str(PROJECT_ROOT / "dataset" / "data by state" / "Netherlands")
+    )
     destination_folder_path = "transport/"
     user_id = 'transport'
     # Iterate through files in the local folder and upload them

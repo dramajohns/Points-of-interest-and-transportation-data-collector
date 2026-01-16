@@ -1,8 +1,19 @@
-# import overpass
-from OSMPythonTools.nominatim import Nominatim
-from OSMPythonTools.overpass import overpassQueryBuilder, Overpass
+# -*- coding: utf-8 -*-
+"""
+OpenStreetMap Transportation Data Scraper
+
+Queries OSM via Overpass API for bus, tram, subway, and ferry routes
+by country and state. Outputs GeoJSON files for visualization.
+"""
 import json
 import os
+from pathlib import Path
+
+from OSMPythonTools.nominatim import Nominatim
+from OSMPythonTools.overpass import overpassQueryBuilder, Overpass
+
+# Get the project root directory
+PROJECT_ROOT = Path(__file__).parent.parent
 def json_result_file (network_json, file_path, country, state, network_type):
     state=state.replace('/','-')
     # Convert the JSON object to a string with custom formatting
@@ -158,11 +169,11 @@ def network_by_country(country, file_path, network_type="bus" ): # Country name 
         return(all_networks)
 
 
-def main() :
-    file_path = "C:/STUDY/GITHUB CODES/open_data/dataset/data by state" # add where to save the networks JSON
-    network_json=network_by_country('Germany', file_path, 'tram') #Country name and either 'bus' or 'tram'
-    # all_networks=json_result_file(network_json, file_path) # make a json file with the results
-    return(network_json)
+def main():
+    # Output directory - uses project's dataset folder by default
+    file_path = str(PROJECT_ROOT / "dataset")
+    network_json = network_by_country('Tunisia', file_path, 'tram')
+    return network_json
 
 if __name__ == "__main__":
     main()
